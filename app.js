@@ -6,6 +6,8 @@ const supabase = require('./configuration/supabase');
 const createAuthRouter = require('./routes/auth');
 const { createPublicProjectsRouter, createAdminProjectsRouter } = require('./routes/projects');
 const createMediaRouter = require('./routes/media');
+const createDesignerRouters = require('./routes/designer');
+const { createRoleResolver } = require('./services/admin-access');
 const errorHandler = require('./middleware/error-handler');
 const { apiReference } = require('@scalar/express-api-reference');
 const openapi = require('./docs/openapi');
@@ -32,11 +34,18 @@ app.get('/docs', apiReference({
   telemetry: false,
 }));
 
-app.use('/api/auth', createAuthRouter(supabase));
+const resolveRole = createRoleResolver(db);
+const designerRoutes = createDesignerRouters(db, supabase, resolveRole);
+app.use('/api/auth', createAuthRouter(supabase, resolveRole));
 app.use('/api/projects', createPublicProjectsRouter(db));
-app.use('/api/admin/media', createMediaRouter(db, supabase));
-app.use('/api/admin', createAdminProjectsRouter(db, supabase));
-app.use((req, res) => res.status(404).json({ error: 'Không tìm thấy API.' }));
+app.use('/api/designer-applications', designerRoutes.applications);
+app.use('/api/designers', designerRoutes.designers);
+app.use('/api/designer', designerRoutes.workspace);
+app.use('/api/media', designerRoutes.publicMedia);
+app.use('/api/admin/media', createMediaRouter(db, supabase, resolveRole));
+app.use('/api/admin', designerRoutes.administration);
+app.use('/api/admin', createAdminProjectsRouter(db, supabase, resolveRole));
+app.use((req, res) => res.status(404).json({ error: 'Không tìm thấy API.', code: 'NOT_FOUND' }));
 app.use(errorHandler);
 
 async function start() {

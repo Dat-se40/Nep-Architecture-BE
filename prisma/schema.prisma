@@ -31,6 +31,8 @@ model Image {
   articles         Article[]
   projectImages    ProjectImage[]
   submissionImages SubmissionImage[]
+  designerAsset    DesignerAsset?
+  creatorAvatars   Creator[]         @relation("CreatorAvatar")
 
   @@unique([bucket, objectKey])
   @@map("images")
@@ -58,17 +60,28 @@ model Profile {
 }
 
 model Creator {
-  id          String    @id @db.Text
-  name        String    @db.Text
-  mark        String?   @db.Text
-  city        String?   @db.Text
-  kind        String?   @db.Text
-  description String?   @db.Text
-  philosophy  String?   @db.Text
-  tags        String[]
-  coverId     BigInt?   @map("cover_id")
-  cover       Image?    @relation(fields: [coverId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  projects    Project[]
+  id               String                @id @db.Text
+  name             String                @db.Text
+  mark             String?               @db.Text
+  city             String?               @db.Text
+  kind             String?               @db.Text
+  description      String?               @db.Text
+  philosophy       String?               @db.Text
+  tags             String[]
+  coverId          BigInt?               @map("cover_id")
+  cover            Image?                @relation(fields: [coverId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  projects         Project[]
+  authUserId       String?               @unique @map("auth_user_id") @db.Uuid
+  bio              String                @default("") @db.VarChar(1000)
+  websiteUrl       String?               @map("website_url") @db.Text
+  portfolioUrl     String?               @map("portfolio_url") @db.Text
+  socials          Json                  @default("{}") @db.JsonB
+  contactEmail     String?               @map("contact_email") @db.Text
+  showEmail        Boolean               @default(false) @map("show_email")
+  avatarId         BigInt?               @map("avatar_id")
+  avatar           Image?                @relation("CreatorAvatar", fields: [avatarId], references: [id], onDelete: SetNull)
+  applications     DesignerApplication[]
+  designerProjects DesignerProject[]
 
   @@map("creators")
   @@schema("nep")
@@ -94,6 +107,7 @@ model Project {
   collectionItems CollectionItem[]
   views           View[]
   submission      Submission?
+  designerProject DesignerProject?
 
   // The published-only projects_latest index is maintained in SQL.
   @@map("projects")
@@ -235,5 +249,97 @@ model ContactMessage {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@map("contact_messages")
+  @@schema("nep")
+}
+
+// Authority for Designer is an approved application linked to its account's Creator.
+// Profile.role is retained for compatibility and is not an authorization source.
+model DesignerApplication {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  authUserId   String    @map("auth_user_id") @db.Uuid
+  status       String    @default("pending") @db.Text
+  data         Json      @db.JsonB
+  creatorId    String?   @map("creator_id") @db.Text
+  reviewerId   String?   @map("reviewer_id") @db.Uuid
+  reviewReason String?   @map("review_reason") @db.VarChar(2000)
+  submittedAt  DateTime  @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  reviewedAt   DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  creator      Creator?  @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+
+  @@index([status, submittedAt])
+  @@index([authUserId, submittedAt])
+  @@map("designer_applications")
+  @@schema("nep")
+}
+
+model DesignerProject {
+  id                   String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  creatorId            String                 @map("creator_id") @db.Text
+  slug                 String                 @unique @db.Text
+  data                 Json                   @db.JsonB
+  status               String                 @default("draft") @db.Text
+  version              Int                    @default(1)
+  lastPublishedVersion Int?                   @map("last_published_version")
+  publicProjectSlug    String?                @unique @map("public_project_slug") @db.Text
+  createdAt            DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  creator              Creator                @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  publicProject        Project?               @relation(fields: [publicProjectSlug], references: [slug], onDelete: Restrict)
+  requests             PublishRequest[]
+  events               DesignerProjectEvent[]
+
+  @@index([creatorId, updatedAt])
+  @@map("designer_projects")
+  @@schema("nep")
+}
+
+model PublishRequest {
+  id           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId    String          @map("project_id") @db.Uuid
+  version      Int
+  snapshot     Json            @db.JsonB
+  status       String          @default("pending") @db.Text
+  reviewerId   String?         @map("reviewer_id") @db.Uuid
+  reviewReason String?         @map("review_reason") @db.VarChar(2000)
+  submittedAt  DateTime        @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  reviewedAt   DateTime?       @map("reviewed_at") @db.Timestamptz(6)
+  project      DesignerProject @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@index([status, submittedAt])
+  @@index([projectId, submittedAt])
+  @@map("publish_requests")
+  @@schema("nep")
+}
+
+model DesignerProjectEvent {
+  id        String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId String          @map("project_id") @db.Uuid
+  actorId   String          @map("actor_id") @db.Uuid
+  action    String          @db.Text
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  project   DesignerProject @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, createdAt])
+  @@map("designer_project_events")
+  @@schema("nep")
+}
+
+model DesignerAsset {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  authUserId    String   @map("auth_user_id") @db.Uuid
+  bucket        String   @db.Text
+  objectKey     String   @map("object_key") @db.Text
+  mime          String   @db.Text
+  bytes         BigInt
+  alt           String   @default("") @db.VarChar(300)
+  credit        String   @default("") @db.VarChar(500)
+  publicImageId BigInt?  @unique @map("public_image_id")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  publicImage   Image?   @relation(fields: [publicImageId], references: [id], onDelete: Restrict)
+
+  @@unique([bucket, objectKey])
+  @@index([authUserId, createdAt])
+  @@map("designer_assets")
   @@schema("nep")
 }

@@ -2,6 +2,7 @@ const { z } = require('zod');
 const validation = require('../validation/projects');
 const { version } = require('../package.json');
 const authDocumentation = require('./auth-openapi');
+const designerDocumentation = require('./designer-openapi');
 
 const ref = name => ({ $ref: `#/components/schemas/${name}` });
 const object = properties => ({ type: 'object', properties, required: Object.keys(properties) });
@@ -17,11 +18,12 @@ const errors = {
   404: errorResponse('Không tìm thấy công trình hoặc dữ liệu được yêu cầu.'),
   409: errorResponse('Slug hoặc mã người thiết kế đã tồn tại.'),
   413: errorResponse('JSON vượt quá 1 MB hoặc ảnh vượt quá 10 MiB.'),
+  422: errorResponse('Lỗi trường dữ liệu; xem fields.'),
   500: errorResponse('Máy chủ không thể xử lý yêu cầu.'),
   502: errorResponse('Không upload được ảnh lên R2.'),
   503: errorResponse('Dịch vụ xác thực, phân quyền hoặc lưu trữ ảnh chưa sẵn sàng.'),
 };
-const responses = (success, codes = []) => ({ ...success, ...Object.fromEntries([...codes, 500].map(code => [code, errors[code]])) });
+const responses = (success, codes = []) => ({ ...success, ...Object.fromEntries([...codes, ...(codes.includes(400) ? [422] : []), 500].map(code => [code, errors[code]])) });
 const adminResponses = (success, codes = []) => responses(success, [401, 403, 503, ...codes]);
 const body = (schema, example) => ({ required: true, content: { 'application/json': { schema, ...(example ? { example } : {}) } } });
 
@@ -73,16 +75,18 @@ module.exports = {
     { name: 'Projects', description: 'Thư viện công khai: chỉ công trình published đã đến thời điểm đăng.' },
     { name: 'Admin projects', description: 'Chỉ admin: quản lý công trình và người thiết kế.' },
     { name: 'Media', description: 'Chỉ admin: upload ảnh công trình lên Cloudflare R2.' },
+    { name: 'Designer workflow', description: 'Đăng ký Designer, hồ sơ công khai, draft riêng tư và duyệt phiên bản xuất bản.' },
   ],
   paths: {
     ...authDocumentation.paths,
+    ...designerDocumentation.paths,
     '/': {
       get: { tags: ['Health'], operationId: 'getHealth', summary: 'Kiểm tra ứng dụng', responses: responses({ 200: { description: 'JSON cho API client; trang hướng dẫn quay về FE nếu mở bằng trình duyệt hoặc callback email trỏ về gốc BE.', content: { 'application/json': { schema: object({ status: { type: 'string', const: 'ok' } }) }, 'text/html': { schema: { type: 'string' } } } } }) },
     },
     '/api/auth/me': {
       get: {
         tags: ['Auth'], operationId: 'getCurrentUser', summary: 'Thông tin tài khoản hiện tại', security: bearer,
-        responses: responses({ 200: jsonResponse('Danh tính Supabase và role do BE tính.', object({ user: object({ id: { type: 'string', format: 'uuid' }, email: nullableString, role: { type: 'string', enum: ['admin', 'member'] } }) })) }, [401, 503]),
+        responses: responses({ 200: jsonResponse('Danh tính Supabase và role do BE tính.', object({ user: object({ id: { type: 'string', format: 'uuid' }, email: nullableString, role: { type: 'string', enum: ['admin', 'designer', 'member'] } }) })) }, [401, 503]),
       },
     },
     '/api/projects': {
@@ -159,7 +163,8 @@ module.exports = {
     securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Nhập access_token của phiên Supabase sau khi đăng nhập ở FE. Scalar tự thêm tiền tố Bearer.' } },
     schemas: {
       ...authDocumentation.schemas,
-      Error: { type: 'object', required: ['error'], properties: { error: { type: 'string' }, code: { type: 'string' }, error_code: { type: 'string' }, fields: { type: 'object', additionalProperties: array({ type: 'string' }), description: 'Lỗi theo tên trường khi Zod kiểm tra dữ liệu.' } } },
+      ...designerDocumentation.schemas,
+      Error: { type: 'object', required: ['error', 'code'], properties: { error: { type: 'string' }, code: { type: 'string' }, error_code: { type: 'string' }, fields: { type: 'object', additionalProperties: array({ type: 'string' }), description: 'Lỗi theo tên trường khi Zod kiểm tra dữ liệu; _form cho lỗi toàn bộ payload.' } } },
       CreateProject: createProject,
       UpdateProject: updateProject,
       CreateCreator: inputSchema(validation.createCreator),

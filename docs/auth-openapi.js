@@ -6,7 +6,7 @@ const body = (name, example) => ({ required: true, content: { 'application/json'
 const errors = {
   400: 'Dữ liệu không hợp lệ hoặc callback không được cho phép.', 401: 'Sai mật khẩu hoặc access token không hợp lệ.',
   403: 'Yêu cầu bị dịch vụ xác thực từ chối.', 413: 'JSON vượt giới hạn kích thước.',
-  422: 'Email hoặc mật khẩu không đáp ứng chính sách Supabase.', 429: 'Vượt giới hạn gửi email hoặc số yêu cầu; xem Retry-After.',
+  422: 'Lỗi trường dữ liệu hoặc email/mật khẩu không đáp ứng chính sách Supabase.', 429: 'Vượt giới hạn gửi email hoặc số yêu cầu; xem Retry-After.',
   503: 'Supabase Auth tạm thời không khả dụng.',
 };
 const responses = success => ({ ...success, ...Object.fromEntries(Object.entries(errors).map(([status, description]) => [status, { description, content: json(ref('Error')) }])) });
@@ -37,7 +37,7 @@ module.exports = {
     } },
     '/api/auth/login': { post: {
       tags: ['Auth'], operationId: 'loginWithPassword', summary: 'Đăng nhập email/mật khẩu',
-      description: 'Trả session Supabase. Gọi GET /api/auth/me bằng access_token để lấy role admin/member do BE xác minh.',
+      description: 'Trả session Supabase. Gọi GET /api/auth/me bằng access_token để lấy role admin/designer/member do BE xác minh.',
       requestBody: body('Login', { email: 'you@example.com', password: 'Example-password-123' }),
       responses: responses({ 200: success(ref('AuthSession')) }),
     } },

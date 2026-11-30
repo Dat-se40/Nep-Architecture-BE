@@ -6,6 +6,7 @@ const { createProjectService } = require('../services/projects');
 
 function createPublicProjectsRouter(db) {
   const router = express.Router();
+  router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   const service = createProjectService(db);
   router.get('/', async (req, res) => res.json(await service.list(validation.listProjects.parse(req.query))));
   router.get('/filters', async (req, res) => res.json(await service.filters()));

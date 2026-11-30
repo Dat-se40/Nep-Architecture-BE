@@ -1,5 +1,6 @@
 const HttpError = require('../lib/http-error');
 const { publicImageUrl, r2Config, isR2Configured } = require('../configuration/r2');
+const { publishedWhere } = require('../lib/visibility');
 
 const creatorSelect = { id: true, name: true, city: true, kind: true };
 const includeProject = (detail = true) => ({
@@ -25,10 +26,6 @@ function projectDTO(project) {
     publishedAt: project.publishedAt?.toISOString() || null,
     creator: project.creator, images, coverUrl: images[0]?.url || null,
   };
-}
-
-function publishedWhere() {
-  return { status: 'published', publishedAt: { lte: new Date() } };
 }
 
 function projectWhere(query, admin = false) {
@@ -74,7 +71,9 @@ function createProjectService(db) {
       throw new HttpError(400, 'Người thiết kế không tồn tại. Bạn tạo hoặc chọn lại người thiết kế.');
     }
     if (input.imageIds?.length) {
-      const count = await tx.image.count({ where: { id: { in: input.imageIds.map(BigInt) }, bucket: r2Config().bucket } });
+      const count = await tx.image.count({ where: { id: { in: input.imageIds.map(BigInt) }, OR: [
+        { bucket: r2Config().bucket }, { designerAsset: { isNot: null } },
+      ] } });
       if (count !== input.imageIds.length) throw new HttpError(400, 'Ảnh không tồn tại trong thư viện ảnh công khai.');
     }
   }

@@ -52,7 +52,7 @@ function createAuthRouter(supabase, resolveRole = getUserRole, service = createA
         },
       });
     } catch {
-      return res.status(503).json({ error: 'Unable to check account permissions. Please try again later.' });
+      return res.status(503).json({ error: 'Unable to check account permissions. Please try again later.', code: 'PERMISSIONS_UNAVAILABLE' });
     }
   });
 

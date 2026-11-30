@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { readFile } = require('node:fs/promises');
+const { readFile, readdir } = require('node:fs/promises');
 const { once } = require('node:events');
 const { before, after, test } = require('node:test');
 const express = require('express');
@@ -17,7 +17,9 @@ const input = { slug: 'test-house', name: 'Nhà thử nghiệm', creatorId: 'stu
 before(async () => {
   pg = await PGlite.create();
   await pg.exec('CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth; CREATE TABLE auth.users (id uuid PRIMARY KEY);');
-  await pg.exec(await readFile('prisma/migrations/20261110000000_init_nep/migration.sql', 'utf8'));
+  for (const name of (await readdir('prisma/migrations')).filter(name => /^\d/.test(name)).sort()) {
+    await pg.exec(await readFile(`prisma/migrations/${name}/migration.sql`, 'utf8'));
+  }
   socket = new PGLiteSocketServer({ db: pg, host: '127.0.0.1', port: 0, maxConnections: 1 });
   await socket.start();
   db = new PrismaClient({ adapter: new PrismaPg({ connectionString: `postgresql://postgres:postgres@${socket.getServerConn()}/postgres`, max: 1 }, { schema: 'nep' }) });
@@ -115,12 +117,12 @@ test('filters, totals, deterministic pagination and publication dates agree', as
 
 test('invalid payloads and attempts to control server-owned fields are rejected', async () => {
   for (const body of [{ ...input, slug: 'another', area: -1 }, { ...input, slug: 'another', imageIds: ['abc'] }, { ...input, slug: 'another', userId: 'victim' }, { ...input, slug: 'another', imageIds: ['99999999999999999999999'] }]) {
-    assert.equal((await call('/api/admin/projects', { method: 'POST', token: 'admin', body })).status, 400);
+    assert.equal((await call('/api/admin/projects', { method: 'POST', token: 'admin', body })).status, 422);
   }
   for (const query of ['page=0', 'pageSize=999', 'minArea=300&maxArea=100', 'status=draft', 'sort=sql']) {
-    assert.equal((await call('/api/projects?' + query)).status, 400);
+    assert.equal((await call('/api/projects?' + query)).status, 422);
   }
-  assert.equal((await call('/api/admin/projects/alpha', { method: 'PATCH', token: 'admin', body: { slug: 'changed' } })).status, 400);
+  assert.equal((await call('/api/admin/projects/alpha', { method: 'PATCH', token: 'admin', body: { slug: 'changed' } })).status, 422);
   assert.equal((await call('/api/admin/projects/missing', { method: 'PATCH', token: 'admin', body: { name: 'Missing' } })).status, 404);
   assert.equal((await call('/api/admin/projects', { method: 'POST', token: 'admin', body: { ...input, slug: 'alpha' } })).status, 409);
 });

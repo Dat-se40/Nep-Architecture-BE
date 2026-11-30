@@ -35,4 +35,15 @@ async function getUserRole(userId, options) {
   return adminIds.includes(userId.toLowerCase()) ? 'admin' : 'member';
 }
 
-module.exports = { getAdminIds, getUserRole };
+function createRoleResolver(db, options) {
+  return async userId => {
+    if (await getUserRole(userId, options) === 'admin') return 'admin';
+    const creator = await db.creator.findFirst({
+      where: { authUserId: userId, applications: { some: { authUserId: userId, status: 'approved' } } },
+      select: { id: true },
+    });
+    return creator ? 'designer' : 'member';
+  };
+}
+
+module.exports = { getAdminIds, getUserRole, createRoleResolver };

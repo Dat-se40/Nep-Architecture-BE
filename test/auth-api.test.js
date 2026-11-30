@@ -51,7 +51,7 @@ test('register forwards PKCE and display name but rejects role injection', async
   assert.equal(calls[0].url.searchParams.get('redirect_to'), 'http://localhost:3000/#/auth/callback');
   for (const malicious of [{ ...input, role: 'admin' }, { ...input, data: { display_name: 'Test', role: 'admin' } }, { ...input, code_challenge_method: undefined }]) {
     result = await request('register', malicious);
-    assert.equal(result.response.status, 400);
+    assert.equal(result.response.status, 422);
   }
   assert.equal(calls.length, 1);
 });
@@ -74,7 +74,7 @@ test('forgot and resend preserve the browser-generated PKCE challenge', async t 
   assert.equal((await request('resend-confirmation', { ...input, type: 'signup' })).response.status, 200);
   assert.equal(calls[0].body.code_challenge, input.code_challenge);
   assert.equal(calls[1].url.pathname, '/auth/v1/resend');
-  assert.equal((await request('resend-confirmation', { ...input, type: 'email_change' })).response.status, 400);
+  assert.equal((await request('resend-confirmation', { ...input, type: 'email_change' })).response.status, 422);
 });
 
 test('callback exchanges the code with its verifier and refresh rotates session tokens', async t => {
@@ -100,7 +100,7 @@ test('password updates stay bound to the verified caller under concurrent reques
   assert.deepEqual(results.map(result => result.body.id), ['user-one', 'user-two']);
   assert.deepEqual(calls.map(call => call.options.headers.Authorization).sort(), ['Bearer second-user-token', 'Bearer user-token']);
   assert.ok(calls.every(call => call.body.password === 'new-password' && !Object.hasOwn(call.body, 'code_challenge')));
-  assert.equal((await request('password', { password: 'new-password', userId: 'victim' }, { token: 'user-token', method: 'PUT' })).response.status, 400);
+  assert.equal((await request('password', { password: 'new-password', userId: 'victim' }, { token: 'user-token', method: 'PUT' })).response.status, 422);
 });
 
 test('wrong current password cannot reach the password update endpoint', async t => {
@@ -137,7 +137,7 @@ test('logout uses the verified token and validates the requested scope', async t
   assert.equal((await request('logout', undefined, { token: 'user-token' })).response.status, 204);
   assert.equal(calls[0].options.headers.Authorization, 'Bearer user-token');
   assert.equal(calls[0].url.searchParams.get('scope'), 'local');
-  assert.equal((await request('logout?scope=everyone', undefined, { token: 'user-token' })).response.status, 400);
+  assert.equal((await request('logout?scope=everyone', undefined, { token: 'user-token' })).response.status, 422);
 });
 
 test('provider rate limits and outages return safe errors without leaking credentials', async t => {
@@ -169,7 +169,7 @@ test('email token hashes are verified by Supabase and the authenticated user end
   const { request, calls } = await setup(t);
   assert.equal((await request('verify-email', { token_hash: 'hash-from-email', type: 'signup' })).response.status, 200);
   assert.equal(calls[0].url.pathname, '/auth/v1/verify');
-  assert.equal((await request('verify-email', { token_hash: 'hash-from-email', type: 'email_change' })).response.status, 400);
+  assert.equal((await request('verify-email', { token_hash: 'hash-from-email', type: 'email_change' })).response.status, 422);
   const result = await request('user?userId=another-user', undefined, { method: 'GET', token: 'user-token' });
   assert.equal(result.body.id, user.id);
 });

@@ -61,11 +61,11 @@ xác minh. Trả `401` nếu thiếu, sai hoặc hết hạn token; trả `503` 
 thực tạm thời không khả dụng. API này kiểm tra danh tính Supabase, không tạo hồ
 sơ `nep.profiles`. BE gọi `GET /functions/v1/admin-ids` bằng header `apikey`
 chứa secret key để nhận mảng UUID admin. UUID đã xác minh có trong danh sách
-nhận role `admin`, các UUID còn lại nhận role `member`. Role được tính lại mỗi
-lần gọi; nếu không tải được danh sách hoặc dữ liệu sai định dạng, trả `503`.
-Danh sách này là nguồn phân quyền hiện tại, không dùng `profiles.role`, role từ
-FE hay `user_metadata`. Các API nghiệp vụ sẽ dùng `req.user.id` để kiểm tra
-quyền sở hữu, và dùng cùng service để kiểm tra quyền admin.
+nhận role `admin`. Với UUID không phải admin, BE kiểm tra Creator đã liên kết
+với đúng tài khoản và DesignerApplication đã approved: có thì trả `designer`,
+còn lại trả `member`. Role được tính lại mỗi lần gọi; lỗi nguồn phân quyền trả
+`503`. Không dùng `profiles.role`, role từ FE hay `user_metadata` làm thẩm quyền.
+Các API nghiệp vụ dùng `req.user.id` đã xác minh để kiểm tra quyền sở hữu.
 
 ```sh
 npm run auth:check
@@ -93,7 +93,7 @@ này; secret key hiện tại vẫn chỉ phục vụ danh sách UUID admin.
 - `POST /api/auth/register`: `email`, `password` (8–128 ký tự), tùy chọn
   `data.display_name`. Trả `201`; nếu cần xác nhận email thì chưa có session.
 - `POST /api/auth/login`: `email`, `password`; trả access/refresh token và user.
-  Gọi `GET /api/auth/me` để lấy role admin/member do BE xác minh.
+  Gọi `GET /api/auth/me` để lấy role admin/designer/member do BE xác minh.
 - `POST /api/auth/forgot-password`: gửi email khôi phục.
 - `POST /api/auth/resend-confirmation`: gửi lại xác nhận với `email`, `type=signup`.
 - `POST /api/auth/callback`: `auth_code`, `code_verifier`; đổi code lấy session.
@@ -129,8 +129,10 @@ Query `redirect_to` chỉ nhận callback cố định đã cấu hình, không 
 Đặt `AUTH_REDIRECT_URL` giống callback FE và cho phép URL đó trong Supabase Auth.
 Nếu bỏ trống, BE suy ra từ `FRONTEND_URL`, mặc định local cổng 3000.
 
-Lỗi có `error` và `code`/`error_code` khi đến từ dịch vụ auth; không trả nguyên
-chi tiết lỗi nội bộ Supabase. HTTP `429` giữ `Retry-After`; lỗi kết nối trả `503`.
+Lỗi luôn có `{ error, code, fields? }`; dịch vụ auth giữ thêm `error_code` để
+tương thích SDK. Validation Zod trả `422`, `fields._form` chứa lỗi toàn payload;
+JSON sai cú pháp vẫn trả `400`. Không trả chi tiết lỗi nội bộ Supabase.
+HTTP `429` giữ `Retry-After`; lỗi kết nối trả `503`.
 Gửi email thật phụ thuộc SMTP/rate limit của project. Các test auth dùng HTTP
 Supabase giả lập, không tạo user hoặc gửi email thật.
 
@@ -197,8 +199,8 @@ PostgreSQL tạm qua PGlite và Prisma, không tạo công trình trong Supabase
 ## Cấu hình Cloudflare R2 cho ảnh công trình
 
 Admin upload ảnh công trình công khai qua BE; thành viên đăng nhập được upload
-avatar của chính mình qua `/api/auth/avatar`. Cơ chế ảnh riêng tư cho hồ sơ
-người dùng chờ duyệt sẽ được làm cùng luồng submissions.
+avatar của chính mình qua `/api/auth/avatar`. Ảnh dự án Designer dùng bucket
+riêng tư và API riêng được mô tả trong phần Phase 02B dưới đây.
 
 1. Dùng bucket R2 gốc hiện có, ví dụ `nep-architecture`. Thư mục `nep-media`
    bên trong là prefix của object key, không phải tên bucket.
@@ -301,7 +303,7 @@ Client được generate vào `generated/prisma`, không commit thư mục này;
 `postinstall` tạo lại client sau khi cài dependencies. Dùng generator
 `prisma-client-js` để có JavaScript tương thích ứng dụng CommonJS hiện tại.
 
-Schema có 13 model, ánh xạ tên field camelCase sang tên cột snake_case của tài
+Schema có 18 model, ánh xạ tên field camelCase sang tên cột snake_case của tài
 liệu. `bookmarks` và `collection_items` có thêm `id UUID` để Prisma định danh;
 các unique constraint theo người dùng/bộ sưu tập và đối tượng được giữ nguyên.
 Các cột `BigInt` như ID ảnh phải đổi thành chuỗi trước khi trả JSON.
@@ -312,6 +314,107 @@ Giữ các phần SQL này khi viết migration tiếp theo. Không dùng `db pu
 cho migration vì Prisma schema không biểu diễn đầy đủ các ràng buộc đó.
 Nếu dùng `migrate dev`, shadow database cũng phải có sẵn `auth.users` và các
 role Supabase cần thiết; ưu tiên một Supabase local riêng cho phát triển.
+
+## Phase 02B: Designer và duyệt xuất bản
+
+Chính sách triển khai: Member chỉ có draft trên thiết bị; chỉ Designer lưu draft
+trên server. Chủ dự án được gỡ công khai ngay; đăng lại phải gửi duyệt mới.
+Sửa bài đã đăng tạo thay đổi trong draft, giữ nguyên Project công khai cho đến
+khi Admin duyệt snapshot mới. Creator cũ giữ nguyên, không tự liên kết theo tên,
+email hay metadata. Một tài khoản liên kết tối đa một Creator.
+
+- `POST /api/designer-applications`: nộp hồ sơ; gửi lại sau rejected tạo bản lịch
+  sử mới. Body gồm `applicantName`, `displayName`, `email`, `kind`, `city`,
+  `specialties[]`, `description`, `experience`, `portfolioUrl`, `websiteUrl`
+  tùy chọn và `motivation`. URL phải HTTPS. Không cấp role khi nộp.
+- `GET /api/designer-applications/me`: lịch sử của chính tài khoản, có phân trang.
+- `GET /api/admin/designer-applications?status=pending&page=1&pageSize=20` và
+  `GET /api/admin/designer-applications/:id`: hàng đợi/chi tiết chỉ dành Admin.
+- `POST /api/admin/designer-applications/:id/approve|reject`: quyết định. Reject
+  cần `{ reason }` từ 1–2000 ký tự. Approval tạo/liên kết Creator và approved
+  application trong một transaction; đây là nguồn role Designer. Retry trả
+  quyết định đã commit, quyết định ngược trả `409`.
+- `GET/PATCH /api/designers/me`: hồ sơ Creator của Designer. Cho phép tên, bio,
+  mô tả, triết lý, chuyên môn, thành phố, website/portfolio, mạng xã hội cho phép,
+  `avatarAssetId`, `coverAssetId`, `contactEmail`, `publicContact: { email }`.
+  Email riêng tư mặc định. Asset phải thuộc chính tài khoản.
+- `GET /api/designers` và `GET /api/designers/:id`: công khai, không cần token.
+  `:id` là Creator ID, bao gồm Creator biên tập cũ có bài đang công khai.
+  Detail trả `{ designer, projects: { items, total, page, pageSize, totalPages } }`;
+  chỉ gồm Project đã published và tới hạn. `page/pageSize` phân trang projects.
+- `POST/GET /api/designer/projects`, `GET/PATCH/DELETE /api/designer/projects/:id`:
+  draft riêng tư, chỉ chủ sở hữu. `:id` là UUID DesignerProject; `slug` cố định.
+  DELETE lưu trữ, gỡ công khai và hủy request pending, giữ lịch sử/media.
+  Không nhận owner, creatorId, status hoặc publishedAt từ Designer.
+- `POST /api/designer/projects/:id/publish-requests`: kiểm tra nội dung hoàn chỉnh
+  và ít nhất một ảnh của mình, lưu snapshot/version bất biến. Một request pending
+  mỗi dự án. GET cùng đường dẫn trả lịch sử có phân trang.
+- `GET /api/admin/publish-requests?status=pending&page=1&pageSize=20` và
+  `GET /api/admin/publish-requests/:id`: Admin xem queue/snapshot.
+- `POST /api/admin/publish-requests/:id/approve|reject`: approve cập nhật Project,
+  gallery, quyền đọc ảnh công khai và quyết định trong cùng transaction. Reject
+  cần reason và giữ nguyên bản công khai cũ. Draft có thể tiếp tục sửa khi đang
+  chờ; Admin chỉ duyệt đúng snapshot đã nộp, không duyệt thay đổi mới hơn.
+- `POST /api/designer/projects/:id/unpublish`: gỡ ngay và hủy request pending.
+  Mọi public list/filter/detail và trang Designer đều không còn thấy Project.
+  Retry approval cũ không được tự đăng lại. Republish gửi publish-request mới.
+
+Workflow `status` của draft độc lập `publicationStatus` của Project: một draft
+pending/rejected vẫn có thể có bản công khai được duyệt trước đó. `version`,
+`lastPublishedVersion`, `hasUnpublishedChanges` cho biết nội dung chưa được đăng.
+Detail draft kèm 50 request và 50 audit event gần nhất. API danh sách dùng
+`page/pageSize` (mặc định 1/20, tối đa 50 mục/trang). Request thành công trả
+`{ application }`, `{ designer }`, `{ project }` hoặc `{ request }` tương ứng.
+
+### Ảnh Designer riêng tư
+
+Tạo bucket R2 thứ hai, **tắt public development URL và mọi public custom domain**.
+Không dùng lại bucket công khai của Admin. Cấu hình `R2_PRIVATE_MEDIA_BUCKET`,
+`R2_PRIVATE_MEDIA_PREFIX` và cấp credentials quyền đọc/ghi/xóa object ở bucket
+này. Đặt `API_PUBLIC_URL` là origin công khai của backend nếu FE không proxy `/api`.
+
+- `POST /api/designer/media/images`: bearer Designer, multipart `image`, `alt`,
+  `credit`. Giới hạn 10 MiB/40 megapixel; xử lý WebP như ảnh Admin. Trả
+  `{ asset: { id, mime, bytes, alt, credit, createdAt } }`; `id` là UUID riêng,
+  khác ID số của thư viện ảnh Admin. Không trả public URL cho draft.
+- `GET /api/designer/media/:id`: chủ ảnh đọc với bearer token.
+- `GET /api/admin/designer-media/:id`: Admin đọc ảnh để duyệt.
+- Sau approval, server trả URL `/api/media/approved/:imageId` trong Project.
+  Object vẫn ở bucket riêng tư; API kiểm tra quan hệ với Project đang công khai
+  hoặc avatar/cover Creator công khai ở mỗi lần đọc. Không có khoảng thời gian
+  object được copy ra public trước khi transaction thành công. Gỡ mọi tham chiếu
+  công khai khiến URL trả `404`. API ảnh dùng `private, no-store`.
+
+Ảnh được dùng làm avatar/cover qua thao tác lưu hồ sơ Designer là công khai theo
+thao tác đó. Nếu ảnh còn ở hồ sơ hay một Project khác đang công khai, gỡ một
+Project không thu hồi các tham chiếu công khai còn lại. API không xóa media/draft
+tự động; giữ lịch sử để duyệt lại. Tài khoản có hồ sơ/asset được bảo vệ bằng FK
+RESTRICT, cần quy trình xử lý lịch sử trước khi xóa Auth user.
+
+Giới hạn ghi mỗi process/tài khoản: 5 hồ sơ/giờ, 10 publish request/10 phút,
+30 upload/10 phút. Trả `429` kèm `Retry-After`; nhiều instance cần dùng rate
+limiter chung tại gateway. Unique index trong database vẫn chống request trùng
+giữa mọi instance.
+
+### Áp dụng Phase 02B
+
+Migration mới `20261130000000_designer_workflow` bổ sung bảng/cột, không sửa
+migration khởi tạo và không nhận quyền từ các giá trị role cũ. Giữ nguyên dữ
+liệu Project/Creator/Submission. Không đổi `Publication` sang trạng thái duyệt;
+DesignerProject và PublishRequest quản lý workflow riêng.
+
+```sh
+npm run db:generate
+npm run db:validate
+npm test
+npm run db:migrate
+```
+
+Migration tự cấp quyền bảng mới nếu role `nep_api` tồn tại. Nếu runtime dùng tên
+role khác, cấp quyền bảng mới theo phần khởi tạo database. Khởi động lại backend
+sau migration và cấu hình bucket; FE chỉ bật Designer theo `/api/auth/me` thật.
+Scalar `/docs` và `/openapi.json` mô tả toàn bộ contract. Test dùng PostgreSQL
+tạm qua PGlite, giả lập Supabase/R2, không thay đổi database hoặc storage thật.
 
 Tham khảo: [Prisma Config](https://www.prisma.io/docs/orm/v7/reference/prisma-config-reference),
 [Prisma với Supabase](https://supabase.com/docs/guides/database/prisma).

@@ -3,7 +3,7 @@ function authenticate(supabase) {
     const match = /^Bearer\s+(\S+)$/i.exec(req.get('authorization') || '');
 
     if (!match) {
-      return res.status(401).json({ error: 'A Bearer access token is required.' });
+      return res.status(401).json({ error: 'A Bearer access token is required.', code: 'UNAUTHENTICATED' });
     }
 
     try {
@@ -16,18 +16,19 @@ function authenticate(supabase) {
           error: unavailable
             ? 'Authentication service is temporarily unavailable.'
             : 'The access token is invalid or expired.',
+          code: unavailable ? 'AUTH_UNAVAILABLE' : 'UNAUTHENTICATED',
         });
       }
 
       if (!data?.user?.id) {
-        return res.status(401).json({ error: 'The access token is invalid or expired.' });
+        return res.status(401).json({ error: 'The access token is invalid or expired.', code: 'UNAUTHENTICATED' });
       }
 
       req.user = data.user;
       req.accessToken = match[1];
       return next();
     } catch {
-      return res.status(503).json({ error: 'Authentication service is temporarily unavailable.' });
+      return res.status(503).json({ error: 'Authentication service is temporarily unavailable.', code: 'AUTH_UNAVAILABLE' });
     }
   };
 }
