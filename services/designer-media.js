@@ -11,14 +11,14 @@ function assetDTO(asset) {
 }
 
 async function uploadPrivateImage(db, userId, file, metadata, client = getStorageClient()) {
-  if (!client || !isPrivateStorageConfigured()) throw new HttpError(503, 'Chưa cấu hình bucket ảnh riêng tư.', 'PRIVATE_STORAGE_UNAVAILABLE');
+  if (!client || !isPrivateStorageConfigured()) throw new HttpError(503, 'Chưa cấu hình kho ảnh Designer.', 'PRIVATE_STORAGE_UNAVAILABLE');
   if (!file) throw new HttpError(422, 'Bạn chưa chọn ảnh.', 'IMAGE_REQUIRED', { image: ['Cần một tệp ảnh.'] });
   const buffer = await encodeImage(file.buffer);
   const config = r2Config();
   const objectKey = [config.privatePrefix, userId, `${randomUUID()}.webp`].filter(Boolean).join('/');
   try {
     await client.send(new PutObjectCommand({ Bucket: config.privateBucket, Key: objectKey, Body: buffer, ContentType: 'image/webp', CacheControl: 'private, no-store' }));
-  } catch { throw new HttpError(502, 'Không tải được ảnh riêng tư.', 'STORAGE_ERROR'); }
+  } catch { throw new HttpError(502, 'Không tải được ảnh Designer.', 'STORAGE_ERROR'); }
   try {
     return assetDTO(await db.designerAsset.create({ data: { authUserId: userId, bucket: config.privateBucket, objectKey, mime: 'image/webp', bytes: BigInt(buffer.length), ...metadata } }));
   } catch (error) {
@@ -30,7 +30,7 @@ async function uploadPrivateImage(db, userId, file, metadata, client = getStorag
 
 async function readObject(asset, client = getStorageClient()) {
   if (!client || !isPrivateStorageConfigured() || asset.bucket !== r2Config().privateBucket) {
-    throw new HttpError(503, 'Kho ảnh riêng tư chưa sẵn sàng.', 'PRIVATE_STORAGE_UNAVAILABLE');
+    throw new HttpError(503, 'Kho ảnh Designer chưa sẵn sàng.', 'PRIVATE_STORAGE_UNAVAILABLE');
   }
   try {
     const result = await client.send(new GetObjectCommand({ Bucket: asset.bucket, Key: asset.objectKey }));
@@ -50,8 +50,8 @@ async function validateAssets(tx, ids, userId) {
   if (count !== ids.length) throw new HttpError(422, 'Ảnh không tồn tại hoặc không thuộc tài khoản.', 'INVALID_ASSET', { imageIds: ['Chỉ dùng ảnh do chính bạn upload.'] });
 }
 
-// Logical promotion is committed with approval. Objects remain in the private bucket;
-// the public serving route checks current publication on every request.
+// Approval only creates a public reference; the configured object stays in place.
+// The API checks publication even when deployment opts into a shared public bucket.
 async function materializeAsset(tx, id, userId) {
   await tx.$queryRaw`SELECT id FROM nep.designer_assets WHERE id = ${id}::uuid FOR UPDATE`;
   const asset = await privateAsset(tx, id, userId);

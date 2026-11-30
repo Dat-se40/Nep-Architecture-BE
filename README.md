@@ -317,6 +317,8 @@ role Supabase cần thiết; ưu tiên một Supabase local riêng cho phát tri
 
 ## Phase 02B: Designer và duyệt xuất bản
 
+FE xem [Hướng dẫn tích hợp Phase 02B](docs/phase-02b-frontend-guide.md) để lấy luồng màn hình, payload mẫu, quy tắc trạng thái và cách đọc ảnh riêng tư.
+
 Chính sách triển khai: Member chỉ có draft trên thiết bị; chỉ Designer lưu draft
 trên server. Chủ dự án được gỡ công khai ngay; đăng lại phải gửi duyệt mới.
 Sửa bài đã đăng tạo thay đổi trong draft, giữ nguyên Project công khai cho đến
@@ -366,12 +368,25 @@ Detail draft kèm 50 request và 50 audit event gần nhất. API danh sách dù
 `page/pageSize` (mặc định 1/20, tối đa 50 mục/trang). Request thành công trả
 `{ application }`, `{ designer }`, `{ project }` hoặc `{ request }` tương ứng.
 
-### Ảnh Designer riêng tư
+### Lưu ảnh Designer
 
-Tạo bucket R2 thứ hai, **tắt public development URL và mọi public custom domain**.
-Không dùng lại bucket công khai của Admin. Cấu hình `R2_PRIVATE_MEDIA_BUCKET`,
+Mặc định dùng bucket R2 thứ hai, **tắt public development URL và mọi public custom domain**.
+Cấu hình `R2_PRIVATE_MEDIA_BUCKET`,
 `R2_PRIVATE_MEDIA_PREFIX` và cấp credentials quyền đọc/ghi/xóa object ở bucket
 này. Đặt `API_PUBLIC_URL` là origin công khai của backend nếu FE không proxy `/api`.
+
+Để dùng folder `nep-private/` trong bucket công khai hiện tại cho bản demo:
+
+```dotenv
+R2_PRIVATE_MEDIA_BUCKET=nep-architecture
+R2_PRIVATE_MEDIA_PREFIX=nep-private
+R2_DESIGNER_MEDIA_ALLOW_SHARED_BUCKET=true
+```
+
+Ảnh nằm tại `nep-private/<user UUID>/<image UUID>.webp`. API vẫn kiểm tra quyền
+chủ ảnh/Admin và trạng thái xuất bản, nhưng URL R2 trực tiếp có thể đọc ảnh nháp
+vì bucket đang public. Cờ dùng chung mặc định `false`; dùng chung cần prefix
+không rỗng. Ảnh Admin/avatar tiếp tục dùng đường dẫn công khai hiện tại.
 
 - `POST /api/designer/media/images`: bearer Designer, multipart `image`, `alt`,
   `credit`. Giới hạn 10 MiB/40 megapixel; xử lý WebP như ảnh Admin. Trả
@@ -380,7 +395,7 @@ này. Đặt `API_PUBLIC_URL` là origin công khai của backend nếu FE khôn
 - `GET /api/designer/media/:id`: chủ ảnh đọc với bearer token.
 - `GET /api/admin/designer-media/:id`: Admin đọc ảnh để duyệt.
 - Sau approval, server trả URL `/api/media/approved/:imageId` trong Project.
-  Object vẫn ở bucket riêng tư; API kiểm tra quan hệ với Project đang công khai
+  Object vẫn ở vị trí lưu ban đầu; API kiểm tra quan hệ với Project đang công khai
   hoặc avatar/cover Creator công khai ở mỗi lần đọc. Không có khoảng thời gian
   object được copy ra public trước khi transaction thành công. Gỡ mọi tham chiếu
   công khai khiến URL trả `404`. API ảnh dùng `private, no-store`.

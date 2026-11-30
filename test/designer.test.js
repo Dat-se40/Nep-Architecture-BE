@@ -11,7 +11,8 @@ const createDesignerRouters = require('../routes/designer');
 const createAuthRouter = require('../routes/auth');
 const { createPublicProjectsRouter, createAdminProjectsRouter } = require('../routes/projects');
 const { createRoleResolver } = require('../services/admin-access');
-const { uploadPrivateImage } = require('../services/designer-media');
+const { uploadPrivateImage, readObject } = require('../services/designer-media');
+const { publicImageUrl, isPrivateStorageConfigured } = require('../configuration/r2');
 const errorHandler = require('../middleware/error-handler');
 const sharp = require('sharp');
 
@@ -27,6 +28,8 @@ let privatePutCount = 0;
 
 before(async () => {
   process.env.R2_PRIVATE_MEDIA_BUCKET = 'private-test';
+  process.env.R2_PRIVATE_MEDIA_PREFIX = 'designer';
+  process.env.R2_DESIGNER_MEDIA_ALLOW_SHARED_BUCKET = 'false';
   process.env.R2_MEDIA_BUCKET = 'public-test';
   process.env.R2_ACCOUNT_ID = 'test-account';
   process.env.R2_ACCESS_KEY_ID = 'test-key';
@@ -275,6 +278,46 @@ test('private uploads store no public URL, clean up on DB failure and never read
   const previousBucket = process.env.R2_PRIVATE_MEDIA_BUCKET; process.env.R2_PRIVATE_MEDIA_BUCKET = process.env.R2_MEDIA_BUCKET;
   try { await assert.rejects(uploadPrivateImage(db, ids.owner, file, {}, client), error => error.status === 503); }
   finally { process.env.R2_PRIVATE_MEDIA_BUCKET = previousBucket; }
+});
+
+test('explicit shared-bucket mode stores Designer files under its prefix and preserves API image routes', async () => {
+  const previous = Object.fromEntries(['R2_PRIVATE_MEDIA_BUCKET', 'R2_PRIVATE_MEDIA_PREFIX', 'R2_DESIGNER_MEDIA_ALLOW_SHARED_BUCKET', 'R2_PUBLIC_BASE_URL'].map(key => [key, process.env[key]]));
+  try {
+    process.env.R2_PRIVATE_MEDIA_BUCKET = process.env.R2_MEDIA_BUCKET;
+    process.env.R2_PRIVATE_MEDIA_PREFIX = 'nep-private';
+    process.env.R2_DESIGNER_MEDIA_ALLOW_SHARED_BUCKET = 'true';
+    process.env.R2_PUBLIC_BASE_URL = 'https://media.example.com';
+    assert.equal(isPrivateStorageConfigured(), true);
+    const commands = [];
+    const file = { buffer: await sharp({ create: { width: 2, height: 2, channels: 3, background: '#ffffff' } }).png().toBuffer() };
+    const uploaded = await uploadPrivateImage(db, ids.owner, file, { alt: 'Ảnh Designer', credit: '' }, { send: async command => { commands.push(command); } });
+    const asset = await db.designerAsset.findUnique({ where: { id: uploaded.id } });
+    assert.equal(asset.bucket, 'public-test');
+    assert.match(asset.objectKey, new RegExp(`^nep-private/${ids.owner}/[a-f0-9-]+\\.webp$`));
+    assert.equal(commands[0].input.Key, asset.objectKey);
+    assert.equal(uploaded.url, undefined);
+    const stored = await readObject(asset, { send: async command => {
+      assert.equal(command.input.Bucket, 'public-test');
+      assert.equal(command.input.Key, asset.objectKey);
+      return { Body: { transformToByteArray: async () => commands[0].input.Body } };
+    } });
+    assert.equal((await sharp(stored.buffer).metadata()).format, 'webp');
+    assert.equal((await call(`/api/designer/media/${uploaded.id}`, { token: 'other' })).status, 404);
+    assert.equal((await call(`/api/designer/media/${uploaded.id}`, { token: 'owner' })).status, 200);
+    const profile = await call('/api/designers/me', { token: 'owner', method: 'PATCH', body: { avatarAssetId: uploaded.id } });
+    assert.equal(profile.status, 200);
+    assert.match(profile.body.designer.avatarUrl, /^\/api\/media\/approved\/\d+$/);
+    assert.equal((await call(profile.body.designer.avatarUrl)).status, 200);
+    await call('/api/designers/me', { token: 'owner', method: 'PATCH', body: { avatarAssetId: null } });
+    assert.equal((await call(profile.body.designer.avatarUrl)).status, 404);
+    assert.equal(publicImageUrl({ id: 42n, bucket: 'public-test', objectKey: 'nep-media/projects/cover.webp' }), 'https://media.example.com/nep-media/projects/cover.webp');
+    assert.equal(publicImageUrl({ id: 43n, bucket: 'public-test', objectKey: 'avatars/account/avatar.webp' }), 'https://media.example.com/avatars/account/avatar.webp');
+    assert.equal(publicImageUrl({ id: 44n, bucket: 'public-test', objectKey: 'nep-private-other/cover.webp' }), 'https://media.example.com/nep-private-other/cover.webp');
+    process.env.R2_PRIVATE_MEDIA_PREFIX = '/';
+    assert.equal(isPrivateStorageConfigured(), false);
+  } finally {
+    for (const [key, value] of Object.entries(previous)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+  }
 });
 
 test('failed approval rolls back media promotion and leaves the request pending', async () => {

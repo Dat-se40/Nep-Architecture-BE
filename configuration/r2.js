@@ -12,6 +12,7 @@ function r2Config() {
     endpoint: process.env.R2_ENDPOINT,
     privateBucket: process.env.R2_PRIVATE_MEDIA_BUCKET,
     privatePrefix: (process.env.R2_PRIVATE_MEDIA_PREFIX || 'designer').trim().replace(/^\/+|\/+$/g, ''),
+    allowSharedDesignerBucket: process.env.R2_DESIGNER_MEDIA_ALLOW_SHARED_BUCKET === 'true',
     apiBaseUrl: (process.env.API_PUBLIC_URL || '').replace(/\/+$/, ''),
   };
 }
@@ -42,12 +43,15 @@ function getR2Client() {
 
 function isPrivateStorageConfigured() {
   const config = r2Config();
-  return Boolean(config.privateBucket && config.privateBucket !== config.bucket && config.accountId && config.accessKeyId && config.secretAccessKey);
+  const usableBucket = config.privateBucket && (config.privateBucket !== config.bucket || (config.allowSharedDesignerBucket && config.privatePrefix));
+  return Boolean(usableBucket && config.accountId && config.accessKeyId && config.secretAccessKey);
 }
 
 function publicImageUrl(image) {
   const config = r2Config();
-  if (config.privateBucket && config.privateBucket !== config.bucket && image.bucket === config.privateBucket) {
+  const designerObject = config.privateBucket && image.bucket === config.privateBucket &&
+    (config.privateBucket !== config.bucket || (config.privatePrefix && image.objectKey.startsWith(`${config.privatePrefix}/`)));
+  if (designerObject) {
     return `${config.apiBaseUrl}/api/media/approved/${image.id}`;
   }
   if (!config.publicBaseUrl || image.bucket !== config.bucket) return null;

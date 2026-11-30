@@ -101,7 +101,7 @@ module.exports = {
     '/api/admin/publish-requests/{id}': { parameters: [parameter('id')], get: op('getPublishRequest', 'Admin: chi tiết snapshot gửi duyệt', wrapped('request', 'PublishRequestDetail')) },
     '/api/admin/publish-requests/{id}/approve': { parameters: [parameter('id')], post: op('approvePublishRequest', 'Admin: xuất bản snapshot đã duyệt', wrapped('request', 'PublishRequest'), { description: 'Transaction cập nhật Project, gallery, quyền phục vụ media và quyết định. Retry không tạo bản sao và không đăng lại một dự án đã bị gỡ sau đó.' }) },
     '/api/admin/publish-requests/{id}/reject': { parameters: [parameter('id')], post: op('rejectPublishRequest', 'Admin: từ chối phiên bản gửi duyệt', wrapped('request', 'PublishRequest'), { requestBody: body('DesignerReviewReason'), description: 'Giữ nguyên phiên bản công khai được duyệt trước đó.' }) },
-    '/api/designer/media/images': { post: op('uploadDesignerImage', 'Designer: upload ảnh vào bucket riêng tư', wrapped('asset', 'DesignerAsset'), {
+    '/api/designer/media/images': { post: op('uploadDesignerImage', 'Designer: upload ảnh', wrapped('asset', 'DesignerAsset'), {
       created: true, description: 'Tối đa 10 MiB/40 megapixel, JPG/PNG/WebP/AVIF tĩnh, chuyển WebP tối đa 2560 px. Trả UUID ảnh, không trả public URL. Giới hạn 30 lần/10 phút/tài khoản/process.',
       requestBody: { required: true, content: { 'multipart/form-data': { schema: { type: 'object', required: ['image'], additionalProperties: false, properties: { image: { type: 'string', format: 'binary' }, alt: { type: 'string', maxLength: 300 }, credit: { type: 'string', maxLength: 500 } } } } } },
     }) },
