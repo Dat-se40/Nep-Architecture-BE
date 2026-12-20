@@ -1,0 +1,60 @@
+{
+  "source": "https://www.archdaily.com/965617/aarons-courtyard-the-design-room",
+  "creator": {
+    "id": "the-design-room",
+    "name": "The Design Room",
+    "kind": "Văn phòng kiến trúc",
+    "bio": "The Design Room tổ chức Aaron’s Courtyard ở Kerala quanh những cây trưởng thành đã có sẵn trên khu đất gần biển.",
+    "tags": [
+      "Kiến trúc",
+      "Nhà sân trong"
+    ],
+    "description": "Nhóm dùng khoảng sân như một đường dẫn gió qua nhà. Ở hai hướng đón nắng gắt, các lớp tường thoáng kết hợp khoảng trần cao tạo thêm bóng râm."
+  },
+  "project": {
+    "slug": "aarons-courtyard",
+    "name": "Aaron’s Courtyard",
+    "city": "Kollam, Ấn Độ",
+    "type": "Nhà sân trong",
+    "style": "Nhiệt đới",
+    "area": 297,
+    "year": 2019,
+    "floors": 2,
+    "beds": null,
+    "story": "Khu đất ở Kollam cách bãi biển chưa đầy một kilômét. Giữa nhà cũ và kho là những cây đã lớn. Khi xây nhà mới, The Design Room chừa hẳn một khoảng sân ở giữa để giữ cây, rồi đưa các phòng ra xung quanh.\n\nTừ bàn ăn, bậc thang hay ghế trong phòng khách đều có thể nhìn thấy một phần khu vườn. Các cửa mở về sân giúp gió đi ngang qua nhà trong những ngày ẩm nóng ở Kerala. Ở phía nam và phía tây, những mảng tường đục lỗ che bớt nắng mà vẫn để ánh sáng lọt vào sâu."
+  },
+  "credit": "Out of Focus",
+  "cover": "002.jpg",
+  "captions": {
+    "001.jpg": "Khối nhà mái dốc bên vườn cây",
+    "002.jpg": "Sân trong dưới giàn che nắng",
+    "003.jpg": "Góc tiếp khách sáng màu",
+    "004.jpg": "Cầu thang gỗ sát sân",
+    "005.jpg": "Lối vào dưới mái hiên",
+    "006.jpg": "Mặt nhà nhìn từ sân trước",
+    "007.jpg": "Phòng ngủ với hệ tủ gỗ",
+    "008.jpg": "Lớp tường gạch lọc nắng",
+    "009.jpg": "Góc tắm nhìn ra sân nhỏ",
+    "010.jpg": "Ánh đèn trong vườn lúc chạng vạng",
+    "011.jpg": "Ô cửa tròn trên tường gạch",
+    "012.jpg": "Mái đua và tường gạch đỏ",
+    "013.jpg": "Phòng ăn mở về hai phía",
+    "014.jpg": "Ánh đèn dưới mái hiên",
+    "015.jpg": "Đường đi quanh cây nhìn từ trên cao",
+    "016.jpg": "Toàn cảnh nhà khi lên đèn",
+    "017.jpg": "Mặt bằng các phòng quanh sân",
+    "018.jpg": "Mặt đứng thể hiện hai cao độ mái",
+    "019.jpg": "Mặt bằng tầng trên",
+    "020.jpg": "Sơ đồ khuôn viên",
+    "021.jpg": "Mặt cắt qua sân và cây xanh",
+    "022.jpg": "Mặt cắt qua phòng ở và hiên"
+  },
+  "credits": {
+    "017.jpg": "The Design Room",
+    "018.jpg": "The Design Room",
+    "019.jpg": "The Design Room",
+    "020.jpg": "The Design Room",
+    "021.jpg": "The Design Room",
+    "022.jpg": "The Design Room"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "source": "https://www.archdaily.com/1037673/bao-loc-house-tatelier",
+  "creator": {
+    "id": "tad-atelier",
+    "name": "Tad.atelier",
+    "city": "TP. Hồ Chí Minh",
+    "kind": "Văn phòng kiến trúc",
+    "description": "Ở Bảo Lộc, hiên nhà nối gian khách với vườn rau. Tại Bình Dương, dải cây sát bàn ăn nằm sau một lớp gạch thông gió. Còn ở Buôn Ma Thuột, một khoảng sân có cây xanh trở thành nơi hai tầng nhà cùng nhìn về.",
+    "philosophy": "Với Tad.atelier, một ngôi nhà cần có chỗ để gia đình thay đổi cách sử dụng theo thời gian. Những khoảng hiên, sân và lối đi cũng là nơi mọi người có thể dừng chân, gặp nhau và tận hưởng không khí ngoài trời.",
+    "websiteUrl": "https://www.tad-a.vn/",
+    "tags": [
+      "Kiến trúc",
+      "Nội thất",
+      "Quy hoạch đô thị"
+    ],
+    "bio": "Kiến trúc sư Vũ Tiến An thành lập Tad.atelier tại TP. Hồ Chí Minh năm 2016. Với mỗi công trình, nhóm bắt đầu từ việc tìm hiểu khu đất và thói quen của người sử dụng để định hình không gian sống."
+  },
+  "project": {
+    "slug": "bao-loc-house",
+    "name": "Bao Loc House",
+    "city": "Bảo Lộc, Lâm Đồng",
+    "type": "Nhà vườn",
+    "style": "Đương đại",
+    "area": 96,
+    "floors": 1,
+    "beds": 1,
+    "story": "Từ gian khách thấp hơn nền bếp vài bậc, tầm mắt vừa ngang với màu xanh của khu vườn. Trên triền đất thoải dần về phía sông ở ngoại ô Bảo Lộc, Tad.atelier bố trí ngôi nhà của đôi vợ chồng trẻ dưới một mái ngói dốc, với hàng hiên rộng nhìn ra vườn.\n\nCả hai cùng làm việc tại nhà. Bàn ghế gọn nhẹ giúp họ dễ dàng dọn một góc làm việc bên cửa hoặc dành trọn gian sinh hoạt chung cho bữa cơm đông người. Bên cạnh phòng ngủ chính, gian trà kê cao có thể trở thành chỗ nghỉ khi khách ở lại qua đêm.\n\nGỗ, gạch và ngói đất nung đều là những vật liệu dễ tìm ở địa phương. Ngoài hiên, lối đi men theo những luống rau và cây ăn quả. Nước mưa được gom lại để tưới vườn, còn hệ pin mặt trời cung cấp một phần điện cho sinh hoạt và công việc hằng ngày.",
+    "year": 2024
+  },
+  "credit": "Tad.atelier",
+  "cover": "001.jpg",
+  "captions": {
+    "001.jpg": "Bếp và gian khách với hai cao độ sàn",
+    "002.jpg": "Từ ghế dài nhìn về gian trà kê cao",
+    "003.jpg": "Gian trà mở ra vườn cây",
+    "004.jpg": "Bàn ăn dưới hệ mái ngói và vì kèo gỗ",
+    "005.jpg": "Mặt nhà với mái ngói đỏ và thang ngoài trời",
+    "006.jpg": "Gian khách hạ cốt bên cửa mở ra vườn",
+    "007.jpg": "Ghế dài cạnh ô cửa góc",
+    "008.jpg": "Góc bếp đón ánh sáng từ trên mái",
+    "009.jpg": "Vệt nắng trên nền phòng khách",
+    "010.jpg": "Khoảng lấy sáng giữa nhà",
+    "011.jpg": "Hệ kệ bếp bên lối đi",
+    "012.jpg": "Cửa mở từ trong nhà ra vườn",
+    "013.jpg": "Phòng ngủ nhìn ra cây xanh",
+    "014.jpg": "Mái đua che khoảng hiên",
+    "015.jpg": "Lối đi rải sỏi giữa vườn",
+    "016.jpg": "Sân thượng bên mái ngói dốc",
+    "017.jpg": "Ngôi nhà thấp thoáng sau những bụi chuối",
+    "018.jpg": "Toàn cảnh nhà và khu vườn từ trên cao",
+    "019.jpg": "Sơ đồ vị trí khu đất ở Bảo Lộc",
+    "020.jpg": "Mặt bằng tầng trệt và các khoảng sân",
+    "021.jpg": "Mặt bằng mái và sân thượng",
+    "022.jpg": "Bản vẽ mặt đứng ngôi nhà",
+    "023.jpg": "Mặt cắt qua các không gian dưới mái dốc",
+    "024.jpg": "Mặt cắt địa hình khu đất",
+    "025.jpg": "Hình chiếu trục đo của Bao Loc House"
+  }
+}

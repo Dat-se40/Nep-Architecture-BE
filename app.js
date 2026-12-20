@@ -1,9 +1,13 @@
 
 const db = require('./configuration/database');
+const { getR2Client } = require('./configuration/r2');
+const { refreshVariants } = require('./services/image-variants');
+const { publicCache } = require('./lib/public-cache');
 const express = require("express");
 const cors = require('cors');
 const supabase = require('./configuration/supabase');
 const createAuthRouter = require('./routes/auth');
+const createArticleRouter = require('./routes/articles');
 const { createPublicProjectsRouter, createAdminProjectsRouter } = require('./routes/projects');
 const createMediaRouter = require('./routes/media');
 const createDesignerRouters = require('./routes/designer');
@@ -36,7 +40,8 @@ app.get('/docs', apiReference({
 
 const resolveRole = createRoleResolver(db);
 const designerRoutes = createDesignerRouters(db, supabase, resolveRole);
-app.use('/api/auth', createAuthRouter(supabase, resolveRole));
+app.use('/api/auth', createAuthRouter(supabase, resolveRole, { db }));
+app.use('/api', createArticleRouter(db, supabase, resolveRole));
 app.use('/api/projects', createPublicProjectsRouter(db));
 app.use('/api/designer-applications', designerRoutes.applications);
 app.use('/api/designers', designerRoutes.designers);
@@ -51,6 +56,26 @@ app.use(errorHandler);
 async function start() {
   await db.$connect();
   await db.$queryRaw`SELECT 1`;
+
+  // No R2 round trips in the catalogue request path. Pick up offline imports as well.
+  const storage = getR2Client();
+  if (storage) {
+    let refreshing = false;
+    const refresh = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const changed = await refreshVariants(storage);
+        if (changed) publicCache(db).clear();
+      } catch {
+        console.warn('Cannot refresh image sizes. Keeping the previous index or original images.');
+      } finally {
+        refreshing = false;
+      }
+    };
+    void refresh();
+    setInterval(refresh, 10 * 60 * 1000).unref();
+  }
 
   const server = app.listen(PORT, () => {
     console.log(`Server is running on http://localhost:${PORT}`);

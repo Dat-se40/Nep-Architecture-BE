@@ -1,0 +1,64 @@
+{
+  "source": "https://www.archdaily.com/1189896/house-in-kido-atelier-nagara-architectural-design-office",
+  "creator": {
+    "id": "atelier-nagara",
+    "name": "Atelier Nagara Architectural Design Office",
+    "kind": "Văn phòng kiến trúc",
+    "bio": "Atelier Nagara Architectural Design Office thiết kế House in Kido ở Ōtsu, tỉnh Shiga, Nhật Bản. Kiến trúc sư chủ trì công trình là Takuya Iwata."
+  },
+  "project": {
+    "slug": "house-in-kido",
+    "name": "House in Kido",
+    "type": "Nhà vườn",
+    "style": "Đương đại",
+    "city": "Ōtsu, Shiga, Nhật Bản",
+    "area": 124,
+    "year": 2025,
+    "floors": 2,
+    "beds": null,
+    "story": "Ngôi nhà ở tỉnh Shiga, Nhật Bản, là nơi ở của một gia đình bốn người. Khi bắt tay vào thiết kế, các kiến trúc sư nghĩ đến hai hình ảnh rất xưa của đời sống con người. Đó là lúc quây quần nấu ăn ngoài trời và lúc lui vào sâu trong hang để ngủ. Ở House in Kido, hai trải nghiệm ấy trở thành hai khối nhà có ánh sáng, vật liệu và chiều cao khác nhau.\n\nBếp và bàn ăn nằm dưới mái cao, giữa những mảng tường ốp gỗ tuyết tùng Nhật Bản. Các ô cửa lớn mở ra sân trong và rặng tre bao quanh nhà. Từ chỗ đứng nấu ăn đến chỗ ngồi bên bàn, người trong nhà đều có thể nhìn thấy những tán cây lay động ngoài hiên.\n\nQua vài bậc sàn, trần phòng khách hạ xuống còn 2,1 m. Ánh sáng đi qua những ô cửa được tiết chế, lướt trên bề mặt vữa nhám. Lò sưởi đốt củi là nơi cả nhà tụ lại khi trời tối. Các phòng ngủ cũng được bố trí trong phần nhà kín đáo và yên tĩnh này.\n\nNối hai khối nhà là hiên và *doma*, khoảng nền thấp bên trong nhà, gần ngang mặt đất. Cao độ sàn thay đổi theo từng đoạn, tạo ra những chỗ dừng chân giữa bếp, phòng khách và khu vườn. Một người có thể ngồi yên bên lửa, người khác vẫn nán lại ở bàn ăn, cả hai cùng nhìn ra một khoảng xanh."
+  },
+  "credit": "ToLoLo studio",
+  "cover": "001.jpg",
+  "captions": {
+    "001.jpg": "Mặt nhà ốp gỗ và hiên bê tông mở ra vườn",
+    "002.jpg": "Lối đi dưới mái gỗ men theo hàng tre",
+    "003.jpg": "Bồn rửa cạnh cửa kính cao nhìn ra vườn",
+    "004.jpg": "Từ phòng khách nhìn qua hiên về góc mái gỗ",
+    "005.jpg": "Bậc sàn nối bếp với góc ngồi bên lò sưởi",
+    "006.jpg": "Ngôi nhà bên khoảng cỏ và rặng cây",
+    "007.jpg": "Mảng kính dưới đầu hồi giữa tán lá",
+    "008.jpg": "Bậc cửa và vách gỗ cạnh lối vào",
+    "009.jpg": "Cây nhỏ trong khoảng sân sát hệ cột gỗ",
+    "010.jpg": "Đảo bếp nhìn từ nền thấp phía phòng khách",
+    "011.jpg": "Trục bếp kéo dài dưới các vì kèo gỗ",
+    "012.jpg": "Đảo bếp giữa hai khoảng trần cao thấp khác nhau",
+    "013.jpg": "Bàn ăn sát cửa kính nhìn ra cây xanh",
+    "014.jpg": "Ghế dài kê sát tường vữa cạnh lò sưởi",
+    "016.jpg": "Bậc sàn và chân cầu thang thép",
+    "017.jpg": "Phòng trải chiếu với cửa trượt và ô nhìn ra vườn",
+    "018.jpg": "Bồn rửa dưới ô cửa lấy sáng phía trên",
+    "019.jpg": "Bồn tắm cạnh cửa sổ hướng vườn",
+    "020.jpg": "Kệ nhỏ trên tường vữa cạnh bồn tắm",
+    "021.jpg": "Cầu thang thép lên tầng trên dưới ô sáng",
+    "022.jpg": "Bản vẽ tổng mặt bằng và lối tiếp cận",
+    "023.jpg": "Mặt bằng hai tầng của House in Kido",
+    "024.jpg": "Mặt cắt qua khoảng thông tầng và cây trong sân",
+    "025.jpg": "Mặt cắt qua hai tầng dưới mái dốc"
+  },
+  "credits": {
+    "022.jpg": "Atelier Nagara Architectural Design Office",
+    "023.jpg": "Atelier Nagara Architectural Design Office",
+    "024.jpg": "Atelier Nagara Architectural Design Office",
+    "025.jpg": "Atelier Nagara Architectural Design Office"
+  },
+  "articles": [
+    {
+      "slug": "hai-mai-nha-ben-rang-tre",
+      "title": "Hai mái nhà bên rặng tre ở Kido",
+      "category": "Chuyện công trình",
+      "excerpt": "Trên mặt bằng House in Kido, hai cánh nhà gặp nhau ở một góc xiên. Từ chính điểm gấp ấy, gia đình có thể chọn ngồi bên lửa, ra hiên hay quây quần quanh bàn ăn.",
+      "cover": "004.jpg"
+    }
+  ]
+}

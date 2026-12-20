@@ -1,3 +1,4 @@
+const { catalogWrite } = require('../lib/public-cache');
 const HttpError = require('../lib/http-error');
 const { randomUUID } = require('node:crypto');
 
@@ -73,7 +74,7 @@ function createApplicationService(db) {
     });
   }
 
-  return { submit, own, queue, detail, decide };
+  return { submit, own, queue, detail, decide: (...args) => catalogWrite(db, decide(...args)) };
 }
 
 module.exports = { createApplicationService, pageResult };

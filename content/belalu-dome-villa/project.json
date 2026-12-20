@@ -1,0 +1,53 @@
+{
+  "source": "https://www.archdaily.com/1034688/belalu-dome-villa-pablo-luna-studio",
+  "creator": {
+    "id": "pablo-luna-studio",
+    "name": "Pablo Luna Studio",
+    "kind": "Văn phòng kiến trúc",
+    "bio": "Pablo Luna Studio thiết kế Belalu Dome Villa ở Ubud với những vòm tre liên tục uốn theo đường viền của khu vườn.",
+    "tags": [
+      "Kiến trúc tre",
+      "Nhà nghỉ dưỡng"
+    ],
+    "description": "Các vòm tre gặp nhau trên đỉnh mái và hạ dần xuống sát nền. Cách nối này để trống tầm nhìn từ phòng ngủ ra hiên và hàng cây phía trước."
+  },
+  "project": {
+    "slug": "belalu-dome-villa",
+    "name": "Belalu Dome Villa",
+    "city": "Ubud, Indonesia",
+    "type": "Biệt thự",
+    "style": "Hữu cơ",
+    "area": 80,
+    "year": 2025,
+    "floors": 1,
+    "beds": 1,
+    "story": "Giữa vườn cây ở Ubud, mái của Belalu Dome Villa xòe rộng ở hai bên rồi thu lại ở phía hiên. Những thân tre đi từ mặt đất lên tới đỉnh vòm, tạo thành cả tường lẫn mái. Từ bộ bàn ghế ngoài hiên, đường cong ấy viền quanh một khoảng trời và tán lá.\n\nCăn biệt thự 80 m² thuộc khu nghỉ Belalu Bali. Từ giường ngủ ở giữa nhà, khách có thể bước ra vườn riêng hoặc đi sang khu tắm bán ngoài trời. Sàn gỗ và những bức tường đá vôi thấp giữ cho phần chân vòm thoáng, để gió luồn qua phòng."
+  },
+  "credit": "Mo Arpi",
+  "cover": "001.jpg",
+  "captions": {
+    "001.jpg": "Mặt trước biệt thự với vòm tre mở rộng",
+    "002.jpg": "Mái cong lẫn trong tán lá",
+    "003.jpg": "Bàn nhỏ trên hiên nhìn ra rừng",
+    "004.jpg": "Khu vườn và hồ bơi từ trên cao",
+    "005.jpg": "Giường ngủ dưới khung tre",
+    "006.jpg": "Đường viền mái cạnh hồ bơi",
+    "007.jpg": "Toàn cảnh mái và lối đi",
+    "008.jpg": "Lối đi dưới những thanh tre uốn cong",
+    "009.jpg": "Góc rửa mặt nhìn ra khu vườn",
+    "010.jpg": "Khung vòm phía trên giường ngủ",
+    "011.jpg": "Màn che và nội thất bằng gỗ",
+    "012.jpg": "Phòng ngủ nhìn thẳng về phía hiên",
+    "013.jpg": "Hồ bơi nhỏ bên mái vòm",
+    "014.jpg": "Tổng mặt bằng khu nghỉ",
+    "015.jpg": "Mặt bằng biệt thự mái vòm",
+    "016.jpg": "Bản vẽ mặt đứng nhìn từ hiên",
+    "017.jpg": "Mặt cắt dọc kết cấu tre"
+  },
+  "credits": {
+    "014.jpg": "Pablo Luna Studio",
+    "015.jpg": "Pablo Luna Studio",
+    "016.jpg": "Pablo Luna Studio",
+    "017.jpg": "Pablo Luna Studio"
+  }
+}

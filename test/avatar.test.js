@@ -61,10 +61,10 @@ test('a member can upload their avatar while unauthenticated and spoofed userId 
   let uploaded = 0;
   const supabase = { auth: { getUser: async token => token === 'member-token' ? { data: { user }, error: null } : { data: null, error: { status: 401 } } } };
   const app = express(); app.use(express.json());
-  app.use('/api/auth', createAuthRouter(supabase, async () => { throw new Error('Avatar must not require admin role'); }, {}, async (verified, token, file) => {
+  app.use('/api/auth', createAuthRouter(supabase, async () => { throw new Error('Avatar must not require admin role'); }, { uploadAccountAvatar: async (verified, token, file) => {
     uploaded++; assert.equal(verified.id, user.id); assert.equal(token, 'member-token'); assert.ok(file.buffer);
     return { user: verified, avatarUrl: 'https://media.example/avatar.webp' };
-  })); app.use(errorHandler);
+  } })); app.use(errorHandler);
   const server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
   const base = `http://127.0.0.1:${server.address().port}/api/auth`;

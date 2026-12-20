@@ -16,6 +16,28 @@ Nếu chưa có `.env`, sao chép `.env.example` thành `.env` rồi điền th�
 kết nối từ hộp thoại **Connect** của Supabase. Giữ nguyên `.env` nếu đã có.
 Trên PowerShell có chặn `npm.ps1`, dùng `npm.cmd` thay cho `npm`.
 
+## Đăng công trình từ ZIP hoặc thư mục ảnh
+
+Lệnh dành cho người vận hành có quyền ghi vào Supabase và bucket R2 công khai. Chạy tại thư mục backend. Dùng [House in Kido](content/house-in-kido/project.json) làm mẫu. Mỗi lần nhập dùng một thư mục riêng cho JSON và các bài Markdown, cùng một ZIP hoặc thư mục ảnh.
+
+1. Điền thông tin đã đối chiếu vào `project.json`. Trường `source` lưu đường dẫn để biên tập viên đối chiếu. Mô tả công khai chỉ lấy nội dung `project.story`. Đặt `creator.id` trùng với mã studio hiện có nếu cần dùng lại hồ sơ. Studio mới lấy ảnh bìa dự án làm ảnh bìa hồ sơ.
+2. Chọn `cover` theo tên tệp. Ảnh còn lại xếp theo số trong tên. Đặt tác giả mặc định trong `credit`, tác giả riêng từng ảnh trong `credits`, văn bản thay thế trong `captions`. Dùng ảnh bạn có quyền công bố. Hỗ trợ JPG, PNG, WebP, AVIF, tối đa 10 MB và 40 megapixel mỗi ảnh, 30 ảnh khác nhau. Thư mục chỉ đọc một cấp. ZIP có thể chứa thư mục con, tên tệp ảnh phải phân biệt.
+3. Nếu chỉ đăng công trình, bỏ `articles`. Nếu đăng kèm bài, mỗi mục trong `articles` cần một tệp `<slug>.md` cùng thư mục với JSON. Chèn ảnh bằng `![Mô tả]({{image:002.jpg}})`. Ảnh dùng chung với bộ ảnh dự án. Bài đầu tiên được xếp mới nhất trong đợt đăng.
+
+Kiểm tra nội dung và chuyển đổi ảnh trong bộ nhớ, chưa ghi DB hay R2
+
+```powershell
+npm.cmd run content:import -- "content/ten-nha/project.json" "D:\Anh\ten-nha.zip"
+```
+
+Thêm `--publish` để đăng công khai ngay
+
+```powershell
+npm.cmd run content:import -- "content/ten-nha/project.json" "D:\Anh\ten-nha.zip" --publish
+```
+
+Lệnh đăng kiểm tra trùng slug trước khi tải ảnh. Các bản ghi được tạo trong cùng một giao dịch. Khi lỗi, script chỉ dọn tệp của lần nhập này sau khi kiểm tra DB chưa liên kết chúng. Nếu mất kết nối DB, kiểm tra các khóa R2 được báo trong nhật ký trước khi dọn. Chỉnh sửa nội dung đã đăng trong trang quản trị.
+
 - `DATABASE_URL`: kết nối cho ứng dụng, nên dùng role riêng chỉ truy cập `nep`.
 - `DIRECT_URL`: kết nối có quyền migration; dùng direct hoặc session pooler
   cổng 5432, không dùng transaction pooler cổng 6543.
@@ -56,7 +78,7 @@ const response = await fetch('http://localhost:8080/api/auth/me', {
 const result = await response.json();
 ```
 
-`GET /api/auth/me` trả `{ "user": { "id": "...", "email": "...", "role": "admin" } }` sau khi
+`GET /api/auth/me` trả `user` gồm `id`, `email`, `role` và `profile` (name, bio, persisted) sau khi
 xác minh. Trả `401` nếu thiếu, sai hoặc hết hạn token; trả `503` khi dịch vụ xác
 thực tạm thời không khả dụng. API này kiểm tra danh tính Supabase, không tạo hồ
 sơ `nep.profiles`. BE gọi `GET /functions/v1/admin-ids` bằng header `apikey`
@@ -66,6 +88,12 @@ với đúng tài khoản và DesignerApplication đã approved: có thì trả 
 còn lại trả `member`. Role được tính lại mỗi lần gọi; lỗi nguồn phân quyền trả
 `503`. Không dùng `profiles.role`, role từ FE hay `user_metadata` làm thẩm quyền.
 Các API nghiệp vụ dùng `req.user.id` đã xác minh để kiểm tra quyền sở hữu.
+
+`PATCH /api/auth/profile` lưu `name` (1–60 ký tự) hoặc `bio` (tối đa 300 ký tự, gửi chuỗi rỗng để xóa)
+vào `nep.profiles`. `POST /api/auth/profile` nhập cả hai trường từ phiên bản cũ, chỉ tạo khi chưa có hồ sơ.
+Hai API đều yêu cầu Bearer token và trả `{ id, profile }`. Hồ sơ này độc lập với hồ sơ Designer công khai.
+Chạy `npm run db:migrate` và `npm run db:generate` khi triển khai. Migration `20261218000000_account_profile`
+cho phép để trống đồng thời phiên bản và ngày chấp nhận điều khoản khi chưa có thông tin xác nhận.
 
 ```sh
 npm run auth:check
@@ -157,6 +185,23 @@ Tích hợp theo [tài liệu Scalar cho Express](https://scalar.com/products/ap
 
 ## API công trình
 
+Danh sách công trình công khai và các thẻ công trình trong hồ sơ người thiết kế
+trả ảnh bìa qua `coverUrl`. Đọc `GET /api/projects/:slug` để lấy `story` và
+`images` đầy đủ. Danh sách quản trị vẫn có mô tả và thông tin ảnh bìa.
+
+Các API đọc công khai cho công trình, người thiết kế và tạp chí hỗ trợ Gzip
+và Brotli từ 1 KiB. BE giữ cache trong RAM của từng tiến trình, tối đa 192
+mục và 128 KiB JSON mỗi mục. Thời hạn là 2 phút cho danh sách công trình,
+10 phút cho bộ lọc và 5 phút cho các mục còn lại. Danh sách hết hạn sớm nếu
+sắp có nội dung xuất bản theo lịch. Các thao tác ghi qua API làm thay đổi
+danh mục sẽ xóa cache của tiến trình xử lý sau khi ghi thành công.
+
+Khi nhập dữ liệu bằng script hoặc thay đổi trực tiếp trong DB, tiến trình
+đang phục vụ có thể giữ dữ liệu cũ đến hết thời hạn. Khởi động lại BE nếu cần
+hiển thị ngay. Nếu chạy nhiều bản sao, cần đồng bộ việc xóa cache giữa các
+tiến trình trước khi dùng dữ liệu cần thu hồi ngay. Không cache phiên đăng
+nhập, dữ liệu cá nhân, phản hồi quản trị hoặc nội dung ảnh trong lớp cache này.
+
 Thư viện công khai chỉ trả `published` và `published_at <= now()`, kể cả khi
 truy cập trực tiếp slug. Các API quản trị xác minh token Supabase rồi đối chiếu
 UUID với Edge Function `admin-ids` ở mỗi request.
@@ -197,6 +242,27 @@ npm test
 PostgreSQL tạm qua PGlite và Prisma, không tạo công trình trong Supabase thật.
 
 ## Cấu hình Cloudflare R2 cho ảnh công trình
+
+### Các kích thước hiển thị
+
+BE giữ ảnh WebP hiện tại làm bản đầy đủ và tạo thêm bản rộng 400, 800,
+1600 px trong `variants/v1/` dưới prefix công khai. Chỉ lưu bản nhỏ hơn
+cả về chiều rộng lẫn số byte. Tải mới và nhập ZIP tạo bản nhỏ sau khi ghi
+DB thành công. Không tạo bản công khai từ kho Designer.
+
+- `npm run r2:check` kiểm tra khả năng đọc và cảnh báo khi dùng chung bucket.
+- `npm run r2:optimize` đọc danh mục công khai và tính thử, không ghi.
+- `npm run r2:optimize -- --apply` bổ sung bản còn thiếu cho công trình và
+  ảnh tạp chí đã xuất bản. Cần quyền liệt kê, đọc và ghi object. Lệnh kiểm
+  tra ETag và kích thước các tệp gốc, không ghi đè hoặc xóa chúng.
+
+BE đọc danh sách bản nhỏ lúc khởi động và mỗi 10 phút, giữ ảnh gốc nếu
+không có danh sách. Sau khi nhập bằng script, có thể khởi động lại BE để
+cập nhật ngay. FE dùng `srcset` và `sizes` khi có, giữ URL gốc để xem lớn.
+Các bản nhỏ là object công khai có cache dài. Gỡ công trình khỏi danh mục
+không tự xóa tệp trên R2.
+
+### Thiết lập bucket
 
 Admin upload ảnh công trình công khai qua BE; thành viên đăng nhập được upload
 avatar của chính mình qua `/api/auth/avatar`. Ảnh dự án Designer dùng bucket

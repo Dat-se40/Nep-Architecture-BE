@@ -1,3 +1,4 @@
+const { catalogWrite } = require('../lib/public-cache');
 const HttpError = require('../lib/http-error');
 const validation = require('../validation/designer');
 const { ownedCreator } = require('./designers');
@@ -38,22 +39,27 @@ function createDesignerProjectService(db) {
     if (!row) throw notFound();
     return row;
   }
-  async function create(userId, input) {
+  async function create(userId, input, { submitNow = false } = {}) {
     return db.$transaction(async tx => {
       const creator = await ownedCreator(tx, userId);
       if (await tx.project.findUnique({ where: { slug: input.slug }, select: { slug: true } })) {
         throw new HttpError(409, 'Slug đã được dùng cho công trình khác.', 'SLUG_TAKEN');
       }
       const { slug, ...fields } = input;
-      const data = { name: '', type: '', style: '', city: '', area: null, floors: null, beds: null, year: null, story: '', imageIds: [], ...fields };
+      const data = submitNow ? validation.publishable.parse(fields) : { name: '', type: '', style: '', city: '', area: null, floors: null, beds: null, year: null, story: '', imageIds: [], ...fields };
       await validateAssets(tx, data.imageIds, userId);
-      const row = await tx.designerProject.create({ data: { creatorId: creator.id, slug, data }, include: includeDraft });
+      const row = await tx.designerProject.create({ data: { creatorId: creator.id, slug, data, status: submitNow ? 'pending' : 'draft' }, include: includeDraft });
       await event(tx, row.id, userId, 'created');
+      if (submitNow) {
+        await tx.publishRequest.create({ data: { projectId: row.id, version: row.version, snapshot: data } });
+        await event(tx, row.id, userId, 'submitted');
+      }
       return draftDTO(row);
     });
   }
   async function list(userId, query) {
     const where = { creator: { authUserId: userId } };
+    if (query.view === 'reviews') where.status = { in: ['pending', 'published', 'rejected'] };
     const [rows, count] = await db.$transaction([
       db.designerProject.findMany({ where, include: includeDraft, orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }], skip: (query.page - 1) * query.pageSize, take: query.pageSize }),
       db.designerProject.count({ where }),
@@ -170,7 +176,11 @@ function createDesignerProjectService(db) {
       return requestDTO(result);
     }, { timeout: 15000 });
   }
-  return { create, list, detail, update, submit, history, hide, queue, requestDetail, decide };
+  return {
+    create, list, detail, update, submit, history, queue, requestDetail,
+    hide: (...args) => catalogWrite(db, hide(...args)),
+    decide: (...args) => catalogWrite(db, decide(...args)),
+  };
 }
 
 module.exports = { createDesignerProjectService };

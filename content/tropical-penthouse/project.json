@@ -1,0 +1,59 @@
+{
+  "source": "https://www.archdaily.com/991286/tropical-penthouse-studioduo-architecture-interior",
+  "creator": {
+    "id": "studioduo",
+    "name": "StudioDuo Architecture | Interior",
+    "kind": "Văn phòng kiến trúc",
+    "bio": "StudioDuo thiết kế kiến trúc và nội thất. Trong căn penthouse ở TP.HCM, nhóm đưa khu vườn vào sát phòng khách qua những băng ghế và bồn cây chạy dài.",
+    "tags": [
+      "Nội thất",
+      "Căn hộ",
+      "Kiến trúc"
+    ],
+    "description": "Đồ nội thất được thiết kế theo cách gia đình sử dụng từng góc nhà. Những mô-đun rời ghép thành nhiều kiểu chỗ ngồi, còn băng ghế cố định theo sát mép sân."
+  },
+  "project": {
+    "slug": "tropical-penthouse",
+    "name": "Tropical Penthouse",
+    "city": "TP. Hồ Chí Minh",
+    "type": "Căn hộ",
+    "style": "Nhiệt đới",
+    "area": 470,
+    "year": 2020,
+    "floors": 2,
+    "beds": null,
+    "story": "Trên cao giữa TP.HCM, một băng ghế dài chạy từ góc này sang góc khác của căn hộ. Có đoạn ghế quay về phía phòng khách, có đoạn lại ôm lấy bồn cây trên sân hiên. Bên trên, những chậu cây treo thả lá xuống ngang tầm mắt.\n\nStudioDuo chọn sàn gỗ tếch và bê tông đổ tại chỗ cho các góc ngồi. Những khối sofa rời có thể quay vào nhau khi nhà có khách hoặc xếp thành hàng cho một tối xem phim. Trên tầng riêng tư hơn, chiếc Honda 67 treo trên tường đánh dấu lối vào phòng làm việc."
+  },
+  "credit": "Đỗ Sỹ",
+  "cover": "001.jpg",
+  "captions": {
+    "001.jpg": "Từ phòng khách nhìn ra sân hiên",
+    "002.jpg": "Băng ghế bên vườn trên cao",
+    "003.jpg": "Bàn ăn dưới cụm đèn thả",
+    "004.jpg": "Bàn ăn nhìn về góc bếp",
+    "005.jpg": "Bồn cây men theo mép sân",
+    "006.jpg": "Sofa ghép khối trong phòng khách",
+    "007.jpg": "Tầm nhìn thành phố từ phòng khách",
+    "008.jpg": "Tủ bếp và đảo bếp gỗ",
+    "009.jpg": "Cây xanh sát vách kính",
+    "010.jpg": "Chiếc Honda 67 bên phòng làm việc",
+    "011.jpg": "Thang gỗ lên tầng trên",
+    "012.jpg": "Phòng ngủ với đèn thả đầu giường",
+    "013.jpg": "Góc ngồi trong phòng ngủ",
+    "014.jpg": "Bệ nằm sát cửa sổ",
+    "015.jpg": "Phòng tập nhìn ra cây xanh",
+    "016.jpg": "Phòng khách trong ánh đèn buổi tối",
+    "017.jpg": "Mặt bằng tầng sinh hoạt chung",
+    "018.jpg": "Mặt bằng tầng riêng tư",
+    "019.jpg": "Bản vẽ bố trí nội thất",
+    "020.jpg": "Chi tiết vật liệu và đồ gỗ",
+    "021.jpg": "Mặt cắt không gian căn hộ"
+  },
+  "credits": {
+    "017.jpg": "StudioDuo Architecture | Interior",
+    "018.jpg": "StudioDuo Architecture | Interior",
+    "019.jpg": "StudioDuo Architecture | Interior",
+    "020.jpg": "StudioDuo Architecture | Interior",
+    "021.jpg": "StudioDuo Architecture | Interior"
+  }
+}

@@ -5,10 +5,11 @@ const validation = require('../validation/auth');
 const { createAuthService, AuthError } = require('../services/auth');
 const multer = require('multer');
 const { uploadAvatar } = require('../services/avatar');
+const { getProfile, saveProfile, importProfile } = require('../services/account-profile');
 const authLanding = require('./auth-landing');
 const avatarUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 0 } });
 
-function createAuthRouter(supabase, resolveRole = getUserRole, service = createAuthService(), uploadAccountAvatar = uploadAvatar) {
+function createAuthRouter(supabase, resolveRole = getUserRole, { db, service = createAuthService(), uploadAccountAvatar = uploadAvatar } = {}) {
   const router = express.Router();
   router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
@@ -39,20 +40,31 @@ function createAuthRouter(supabase, resolveRole = getUserRole, service = createA
   router.get('/user', authenticate(supabase), (req, res) => res.json(req.user));
   router.post('/avatar', authenticate(supabase), avatarUpload.single('avatar'), action(async req => ({ status: 200, body: await uploadAccountAvatar(req.user, req.accessToken, req.file, service) })));
 
+  router.post('/profile', authenticate(supabase), async (req, res) => {
+    const profile = await importProfile(db, req.user, validation.initialProfile.parse(req.body));
+    res.json({ id: req.user.id, profile });
+  });
+
+  router.patch('/profile', authenticate(supabase), async (req, res) => {
+    const profile = await saveProfile(db, req.user, validation.accountProfile.parse(req.body));
+    res.json({ id: req.user.id, profile });
+  });
+
   router.get('/me', authenticate(supabase), async (req, res) => {
     res.set('Cache-Control', 'no-store');
 
     try {
-      const role = await resolveRole(req.user.id);
+      const [role, profile] = await Promise.all([resolveRole(req.user.id), getProfile(db, req.user)]);
       return res.json({
         user: {
           id: req.user.id,
           email: req.user.email ?? null,
           role,
+          profile,
         },
       });
     } catch {
-      return res.status(503).json({ error: 'Unable to check account permissions. Please try again later.', code: 'PERMISSIONS_UNAVAILABLE' });
+      return res.status(503).json({ error: 'Chưa tải được hồ sơ và quyền tài khoản. Bạn thử lại nhé.', code: 'PERMISSIONS_UNAVAILABLE' });
     }
   });
 

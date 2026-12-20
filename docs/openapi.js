@@ -1,14 +1,19 @@
 const { z } = require('zod');
 const validation = require('../validation/projects');
+const articleInput = require('../validation/articles').article;
 const { version } = require('../package.json');
 const authDocumentation = require('./auth-openapi');
 const designerDocumentation = require('./designer-openapi');
 
 const ref = name => ({ $ref: `#/components/schemas/${name}` });
-const object = properties => ({ type: 'object', properties, required: Object.keys(properties) });
+const object = (required, optional = {}) => ({ type: 'object', properties: { ...required, ...optional }, required: Object.keys(required) });
+const srcSet = { type: 'string', description: 'Các kích thước ảnh có sẵn cho thuộc tính srcset. Dùng URL gốc nếu thiếu.' };
 const array = items => ({ type: 'array', items });
 const nullableString = { type: ['string', 'null'] };
+const projectList = item => object({ items: array(ref(item)), total: { type: 'integer', minimum: 0 }, page: { type: 'integer', minimum: 1 }, pageSize: { type: 'integer', minimum: 1, maximum: 50 }, totalPages: { type: 'integer', minimum: 0 } });
 const bearer = [{ bearerAuth: [] }];
+const accountProfile = object({ name: { type: 'string', minLength: 1, maxLength: 60 }, bio: { type: 'string', maxLength: 300 }, persisted: { type: 'boolean' } });
+const profileResult = object({ id: { type: 'string', format: 'uuid' }, profile: accountProfile });
 const jsonResponse = (description, schema) => ({ description, content: { 'application/json': { schema } } });
 const errorResponse = description => jsonResponse(description, ref('Error'));
 const errors = {
@@ -37,6 +42,19 @@ const imageId = {
   description: 'ID ảnh dạng chuỗi số nguyên dương, tối đa 9223372036854775807.',
 };
 const createProject = inputSchema(validation.createProject);
+const articleFields = {
+  slug: { type: 'string' }, title: { type: 'string' }, category: { type: 'string' },
+  time: nullableString, excerpt: nullableString, coverId: nullableString, coverUrl: nullableString,
+  credit: { type: 'string' }, status: { type: 'string' }, publishedAt: nullableString,
+};
+const articleSummary = object(articleFields, { coverSrcSet: srcSet });
+const articleFull = object({ ...articleFields, content: { type: 'string' } }, {
+  coverSrcSet: srcSet, imageSrcSets: { type: 'object', additionalProperties: srcSet },
+});
+const articleList = jsonResponse('Danh sách bài viết', object({ items: array(articleSummary) }));
+const articleDetail = jsonResponse('Nội dung bài viết', object({ article: articleFull }));
+const articleSaved = jsonResponse('Đã lưu bài viết', object({ article: articleSummary }));
+const articleSlug = [{ name: 'slug', in: 'path', required: true, schema: { type: 'string' } }];
 const updateProject = { ...inputSchema(validation.updateProject), minProperties: 1 };
 for (const schema of [createProject, updateProject]) {
   schema.properties.imageIds = { ...schema.properties.imageIds, items: imageId, uniqueItems: true, description: 'Tối đa 30 ID ảnh đã upload, không lặp. Thứ tự là thứ tự gallery; ảnh đầu làm bìa. Khi PATCH, thay toàn bộ gallery nếu gửi trường này.' };
@@ -70,6 +88,7 @@ module.exports = {
   },
   servers: [{ url: '/', description: 'Server đang mở tài liệu' }],
   tags: [
+    { name: 'Journal', description: 'Tạp chí và biên tập bài viết.' },
     { name: 'Health', description: 'Trạng thái ứng dụng.' },
     { name: 'Auth', description: 'Thông tin người dùng và quyền đã xác minh.' },
     { name: 'Projects', description: 'Thư viện công khai: chỉ công trình published đã đến thời điểm đăng.' },
@@ -78,6 +97,21 @@ module.exports = {
     { name: 'Designer workflow', description: 'Đăng ký Designer, hồ sơ công khai, draft riêng tư và duyệt phiên bản xuất bản.' },
   ],
   paths: {
+    '/api/articles': { get: { tags: ['Journal'], summary: 'Bài viết đã đăng', responses: responses({ 200: articleList }) } },
+    '/api/articles/{slug}': { get: { tags: ['Journal'], summary: 'Đọc bài viết', parameters: articleSlug, responses: responses({ 200: articleDetail }, [404, 422]) } },
+    '/api/admin/articles': {
+      get: { tags: ['Journal'], security: bearer, summary: 'Quản lý bài viết', responses: adminResponses({ 200: articleList }) },
+      post: { tags: ['Journal'], security: bearer, summary: 'Tạo bài viết', requestBody: body(inputSchema(articleInput)), responses: adminResponses({ 201: articleSaved }, [400, 409]) },
+    },
+    '/api/admin/articles/{slug}/unpublish': {
+      parameters: articleSlug,
+      post: { tags: ['Journal'], security: bearer, summary: 'Gỡ bài khỏi Tạp chí và đưa về nháp', responses: adminResponses({ 200: articleSaved }, [404, 422]) },
+    },
+    '/api/admin/articles/{slug}': {
+      parameters: articleSlug,
+      get: { tags: ['Journal'], security: bearer, summary: 'Đọc bài để chỉnh sửa', responses: adminResponses({ 200: articleDetail }, [404, 422]) },
+      put: { tags: ['Journal'], security: bearer, summary: 'Cập nhật, đăng hoặc đưa bài về nháp', requestBody: body(inputSchema(articleInput)), responses: adminResponses({ 200: articleSaved }, [400, 404]) },
+    },
     ...authDocumentation.paths,
     ...designerDocumentation.paths,
     '/': {
@@ -86,13 +120,25 @@ module.exports = {
     '/api/auth/me': {
       get: {
         tags: ['Auth'], operationId: 'getCurrentUser', summary: 'Thông tin tài khoản hiện tại', security: bearer,
-        responses: responses({ 200: jsonResponse('Danh tính Supabase và role do BE tính.', object({ user: object({ id: { type: 'string', format: 'uuid' }, email: nullableString, role: { type: 'string', enum: ['admin', 'designer', 'member'] } }) })) }, [401, 503]),
+        responses: responses({ 200: jsonResponse('Danh tính Supabase, hồ sơ cá nhân và quyền tài khoản.', object({ user: object({ id: { type: 'string', format: 'uuid' }, email: nullableString, role: { type: 'string', enum: ['admin', 'designer', 'member'] }, profile: accountProfile }) })) }, [401, 503]),
+      },
+    },
+    '/api/auth/profile': {
+      post: {
+        tags: ['Auth'], operationId: 'importAccountProfile', summary: 'Nhập hồ sơ cũ nếu tài khoản chưa có hồ sơ', security: bearer,
+        requestBody: body(inputSchema(require('../validation/auth').initialProfile)),
+        responses: responses({ 200: jsonResponse('Hồ sơ hiện tại sau khi nhập, giữ nguyên nếu đã tồn tại.', profileResult) }, [401, 422, 503]),
+      },
+      patch: {
+        tags: ['Auth'], operationId: 'updateAccountProfile', summary: 'Cập nhật tên hiển thị hoặc giới thiệu của tài khoản hiện tại', security: bearer,
+        requestBody: body({ ...inputSchema(require('../validation/auth').accountProfile), minProperties: 1 }),
+        responses: responses({ 200: jsonResponse('Hồ sơ đã lưu.', profileResult) }, [401, 422, 503]),
       },
     },
     '/api/projects': {
       get: {
         tags: ['Projects'], operationId: 'listProjects', summary: 'Danh sách công trình công khai',
-        description: 'Có tìm kiếm, bộ lọc và phân trang. Giá trị query rỗng được bỏ qua. Mỗi công trình trong danh sách chỉ kèm ảnh bìa; mở chi tiết để lấy toàn bộ gallery.',
+        description: 'Có tìm kiếm, bộ lọc và phân trang. Giá trị query rỗng được bỏ qua. Danh sách trả coverUrl. Mở chi tiết để lấy story và images.',
         parameters: listParameters, responses: responses({ 200: jsonResponse('Kết quả phân trang; có thể rỗng.', ref('ProjectList')) }, [400]),
       },
     },
@@ -110,7 +156,7 @@ module.exports = {
       get: {
         tags: ['Admin projects'], operationId: 'listAdminProjects', summary: 'Danh sách quản trị', security: bearer,
         parameters: [...listParameters, query('status', { type: 'string', enum: ['draft', 'published', 'archived'] }, 'Không gửi để lấy tất cả trạng thái, bao gồm hẹn đăng.')],
-        responses: adminResponses({ 200: jsonResponse('Danh sách quản trị phân trang, mỗi mục kèm ảnh bìa.', ref('ProjectList')) }, [400]),
+        responses: adminResponses({ 200: jsonResponse('Danh sách quản trị phân trang, mỗi mục kèm ảnh bìa.', ref('AdminProjectList')) }, [400]),
       },
       post: {
         tags: ['Admin projects'], operationId: 'createProject', summary: 'Tạo công trình', security: bearer,
@@ -170,14 +216,16 @@ module.exports = {
       CreateCreator: inputSchema(validation.createCreator),
       Creator: object({ id: { type: 'string' }, name: { type: 'string' }, city: nullableString, kind: nullableString }),
       UploadedImage: object({ id: imageId, url: { ...nullableString, format: 'uri' }, alt: { type: 'string' }, credit: { type: 'string' } }),
-      ProjectImage: { allOf: [ref('UploadedImage'), object({ position: { type: 'integer', minimum: 0 } })] },
-      Project: object({
+      ProjectImage: { allOf: [ref('UploadedImage'), object({ position: { type: 'integer', minimum: 0 } }, { srcSet })] },
+      ProjectCard: object({
         slug: inputSchema(validation.slug), name: { type: 'string' }, creatorId: { type: 'string' }, type: { type: 'string' }, style: { type: 'string' }, city: { type: 'string' },
         area: { type: ['number', 'null'] }, floors: { type: ['integer', 'null'] }, beds: { type: ['integer', 'null'] }, year: { type: ['integer', 'null'] },
-        story: nullableString, status: { type: 'string', enum: ['draft', 'published', 'archived'] }, publishedAt: { ...nullableString, format: 'date-time' },
-        creator: ref('Creator'), images: array(ref('ProjectImage')), coverUrl: { ...nullableString, format: 'uri' },
-      }),
-      ProjectList: object({ items: array(ref('Project')), total: { type: 'integer', minimum: 0 }, page: { type: 'integer', minimum: 1 }, pageSize: { type: 'integer', minimum: 1, maximum: 50 }, totalPages: { type: 'integer', minimum: 0 } }),
+        status: { type: 'string', enum: ['draft', 'published', 'archived'] }, publishedAt: { ...nullableString, format: 'date-time' },
+        creator: ref('Creator'), coverUrl: { ...nullableString, format: 'uri-reference' },
+      }, { coverSrcSet: srcSet }),
+      Project: { allOf: [ref('ProjectCard'), object({ story: nullableString, images: array(ref('ProjectImage')) })] },
+      ProjectList: projectList('ProjectCard'),
+      AdminProjectList: projectList('Project'),
     },
   },
 };

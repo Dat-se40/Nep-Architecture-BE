@@ -1,0 +1,58 @@
+{
+  "source": "https://www.archdaily.com/1038336/ben-tre-bungalow-vtn-architects-vo-trong-nghia-architects",
+  "creator": {
+    "id": "vtn-architects",
+    "name": "VTN Architects (Vo Trong Nghia Architects)",
+    "kind": "Văn phòng kiến trúc",
+    "bio": "Văn phòng kiến trúc của KTS Võ Trọng Nghĩa. Tại Bến Tre, nhóm thiết kế một nơi nghỉ nhìn ra sông giữa những vườn cây của miền Tây.",
+    "tags": [
+      "Kiến trúc",
+      "Nhà nghỉ dưỡng"
+    ],
+    "description": "Ở Ben Tre Bungalow, mỗi phòng có một nhịp mái riêng. Vòm cao cho phép mở rộng ô cửa nhìn về mặt nước."
+  },
+  "project": {
+    "slug": "ben-tre-bungalow",
+    "name": "Ben Tre Bungalow",
+    "city": "Bến Tre",
+    "type": "Bungalow",
+    "style": "Nhiệt đới",
+    "area": 430,
+    "year": 2021,
+    "floors": null,
+    "beds": 3,
+    "story": "Bốn nhịp vòm in xuống mặt nước là hình ảnh đầu tiên khi nhìn Ben Tre Bungalow từ bên kia bờ. Dưới những mái cong ấy là ba phòng ngủ và một phòng khách. Cả bốn gian đều có tầm nhìn về phía sông.\n\nBên trong, đường cong của trần tiếp tục xuống hai bên tường. Ánh sáng hắt từ chân vòm làm nổi bề mặt bê tông, còn cửa kính lớn ở đầu phòng mở ra hàng dừa và khoảng hiên. Nhìn từ giường ngủ, khung cửa ôm trọn một lát cắt của khu vườn."
+  },
+  "credit": "Hiroyuki Oki",
+  "cover": "001.jpg",
+  "captions": {
+    "001.jpg": "Bốn mái vòm phản chiếu trên mặt nước",
+    "002.jpg": "Đèn thả trước ô cửa vòm",
+    "003.jpg": "Phòng khách với hệ đèn hắt trần",
+    "004.jpg": "Phòng ngủ mở ra vườn",
+    "005.jpg": "Mặt bên nhìn qua lá sen",
+    "006.jpg": "Bàn ghế bên cửa kính cao",
+    "007.jpg": "Bồn tắm nhìn ra hiên",
+    "008.jpg": "Tầm nhìn từ giường ngủ",
+    "009.jpg": "Vườn rau trước nhà",
+    "010.jpg": "Bốn nhịp mái khi lên đèn",
+    "011.jpg": "Tổng mặt bằng khu vườn ven sông",
+    "012.jpg": "Mặt bằng các phòng và hiên",
+    "013.jpg": "Bản vẽ bố trí bốn gian",
+    "014.jpg": "Bản vẽ mái",
+    "015.jpg": "Mặt đứng hướng ra vườn",
+    "016.jpg": "Mặt đứng phía đối diện",
+    "017.jpg": "Mặt cắt qua bốn mái vòm",
+    "018.jpg": "Mặt cắt qua các phòng"
+  },
+  "credits": {
+    "011.jpg": "VTN Architects (Vo Trong Nghia Architects)",
+    "012.jpg": "VTN Architects (Vo Trong Nghia Architects)",
+    "013.jpg": "VTN Architects (Vo Trong Nghia Architects)",
+    "014.jpg": "VTN Architects (Vo Trong Nghia Architects)",
+    "015.jpg": "VTN Architects (Vo Trong Nghia Architects)",
+    "016.jpg": "VTN Architects (Vo Trong Nghia Architects)",
+    "017.jpg": "VTN Architects (Vo Trong Nghia Architects)",
+    "018.jpg": "VTN Architects (Vo Trong Nghia Architects)"
+  }
+}
