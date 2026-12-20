@@ -1,0 +1,68 @@
+{
+  "source": "https://www.archdaily.com/1039426/kega-villa-t3-architects",
+  "creator": {
+    "id": "t3-architects",
+    "name": "T3 ARCHITECTS",
+    "kind": "Văn phòng kiến trúc",
+    "bio": "T3 ARCHITECTS thiết kế KeGa Villa gần biển ở Bình Thuận. Các không gian chung và những căn nghỉ độc lập cùng hướng về một khu vườn.",
+    "tags": [
+      "Kiến trúc",
+      "Biệt thự",
+      "Thiết kế theo khí hậu"
+    ],
+    "description": "Từ hàng cọc tràm ở cổng đến cửa chớp trên lầu, mỗi lớp che đều cho phép gió đi qua. Bóng đổ của chúng thay đổi theo giờ và giúp phòng ngủ tránh nắng trực tiếp."
+  },
+  "project": {
+    "slug": "kega-villa",
+    "name": "KeGa Villa",
+    "city": "Kê Gà, Bình Thuận",
+    "type": "Biệt thự",
+    "style": "Nhiệt đới",
+    "area": 350,
+    "year": 2025,
+    "floors": 2,
+    "beds": null,
+    "story": "Ở Kê Gà, gia đình và khách có thể ở những căn riêng nhưng vẫn gặp nhau bên bếp mỗi sáng. T3 ARCHITECTS bố trí ba bungalow quanh khu vườn trung tâm. Bên kia thảm cỏ là ngôi nhà chính hai tầng, với bếp, bàn ăn và phòng khách cùng nhìn ra hồ bơi.\n\nKhi mở hết những cánh cửa trượt, sàn tầng trệt nối liền với hiên. Trên lầu, hai phòng của trẻ có cửa thông nhau, gần phòng ngủ của bố mẹ. Mái đua sâu, hành lang râm mát và cửa chớp có thể xoay giúp người ở điều chỉnh nắng và gió từ biển."
+  },
+  "credit": "Hiroyuki Oki",
+  "cover": "001.jpg",
+  "captions": {
+    "001.jpg": "Nhà chính hai tầng và thảm cỏ",
+    "002.jpg": "Lối vào dưới mái đua",
+    "003.jpg": "Gian khách mở ra bãi cỏ",
+    "004.jpg": "Bàn ăn gỗ giữa hai mặt thoáng",
+    "005.jpg": "Ánh đèn bên vườn buổi tối",
+    "006.jpg": "Mặt chính nhìn từ hồ bơi",
+    "007.jpg": "Mái dốc nhìn từ bên hông",
+    "008.jpg": "Gian sinh hoạt chung dưới mái rộng",
+    "009.jpg": "Bàn ăn kết nối với phòng khách",
+    "010.jpg": "Đảo bếp nhìn ra hồ",
+    "011.jpg": "Toàn cảnh không gian chung",
+    "012.jpg": "Ghế dài đỏ bên cửa mở",
+    "013.jpg": "Hành lang sau vách gỗ",
+    "014.jpg": "Lớp chắn nắng bằng cây tràm",
+    "015.jpg": "Phòng ngủ có cửa ra ban công",
+    "016.jpg": "Bàn trang điểm gần phòng tắm",
+    "017.jpg": "Phòng tắm lấy sáng tự nhiên",
+    "018.jpg": "Phòng ngủ với tủ gỗ",
+    "019.jpg": "Khối nhà nhìn từ bãi cỏ",
+    "020.jpg": "Phòng ngủ nhìn ra khu vườn",
+    "021.jpg": "Bóng nắng trên tường đá",
+    "022.jpg": "Mái hiên trong ánh chiều",
+    "023.jpg": "Bàn ăn khi lên đèn",
+    "024.jpg": "Góc bếp nhìn ra ngoài lúc tối",
+    "025.jpg": "Toàn cảnh sân vườn ban đêm",
+    "026.jpg": "Mặt bằng khuôn viên biệt thự",
+    "027.jpg": "Mặt bằng hai tầng nhà chính",
+    "028.jpg": "Bố trí phòng trong bungalow",
+    "029.jpg": "Bản vẽ các căn nghỉ độc lập",
+    "030.jpg": "Mặt cắt qua khu vườn"
+  },
+  "credits": {
+    "026.jpg": "T3 ARCHITECTS",
+    "027.jpg": "T3 ARCHITECTS",
+    "028.jpg": "T3 ARCHITECTS",
+    "029.jpg": "T3 ARCHITECTS",
+    "030.jpg": "T3 ARCHITECTS"
+  }
+}

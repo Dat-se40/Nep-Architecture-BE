@@ -1,0 +1,60 @@
+{
+  "source": "https://www.archdaily.com/959138/house-tokyo-unemori-architects",
+  "creator": {
+    "id": "unemori-architects",
+    "name": "UNEMORI ARCHITECTS",
+    "kind": "Văn phòng kiến trúc",
+    "bio": "UNEMORI ARCHITECTS thiết kế House Tokyo cho một đôi vợ chồng trên khu đất nhỏ trong ngõ ở Tokyo.",
+    "tags": [
+      "Kiến trúc",
+      "Nhà nhỏ"
+    ],
+    "description": "Thay đổi cao độ mái và khoảng lùi của từng khối nhà là cách nhóm đưa thêm ánh sáng đến bàn ăn và các phòng nằm thấp hơn đường phố."
+  },
+  "project": {
+    "slug": "house-tokyo",
+    "name": "House Tokyo",
+    "city": "Tokyo, Nhật Bản",
+    "type": "Nhà phố",
+    "style": "Tối giản",
+    "area": 51,
+    "year": 2019,
+    "floors": null,
+    "beds": 1,
+    "story": "Giữa những mái nhà san sát ở Tokyo, căn nhà 51 m² trông như một chồng hộp nhỏ bọc tôn sáng màu. Những chỗ giật lùi giữa các khối tạo ra khoảng trống bên cửa sổ và một góc ngoài trời vừa đủ để bước ra hít thở.\n\nPhòng ngủ và phòng tắm nằm ở tầng bán hầm, vẫn nhận ánh sáng tự nhiên qua các cửa sổ sát mặt đất. Lên đến gian bếp và bàn ăn, trần bỗng cao hẳn. Hệ dầm gỗ lộ ra dưới mái giúp người ngồi bên bàn hình dung được các khối nhà phía trên lồng vào nhau thế nào."
+  },
+  "credit": "Kai Nakamura",
+  "cover": "001.jpg",
+  "captions": {
+    "001.jpg": "Mặt nhà bọc kim loại giữa hai nhà lân cận",
+    "002.jpg": "Bàn ăn dưới ô cửa trên cao",
+    "003.jpg": "Các khối nhỏ xếp lệch ở góc ngõ",
+    "004.jpg": "Góc sinh hoạt với nội thất gỗ",
+    "005.jpg": "Bếp nhìn từ phía trên",
+    "006.jpg": "Mặt tiền nhìn thẳng từ ngõ",
+    "007.jpg": "Khoảng lùi trước cửa nhà",
+    "008.jpg": "Cửa vào khi lên đèn",
+    "009.jpg": "Khung nhà trong quá trình thi công",
+    "010.jpg": "Khoảng trần cao trên bàn ăn",
+    "011.jpg": "Góc bếp nhận ánh sáng hai phía",
+    "012.jpg": "Ô cửa trên hệ dầm gỗ",
+    "013.jpg": "Cửa sổ phòng tắm tầng bán hầm",
+    "014.jpg": "Phòng ngủ với tủ âm tường",
+    "015.jpg": "Lối đi giữa các phòng",
+    "016.jpg": "Vách ngăn cạnh giường ngủ",
+    "017.jpg": "Cửa ra vào cạnh hệ tủ",
+    "018.jpg": "Góc nhìn lên cửa kính lớn",
+    "019.jpg": "Mặt cắt qua phòng ngủ và bếp",
+    "020.jpg": "Bản vẽ mặt đứng và các tầng",
+    "021.jpg": "Sơ đồ vị trí giữa khu dân cư",
+    "022.jpg": "Sơ đồ khối tích giữa hai nhà",
+    "023.jpg": "Mặt bằng House Tokyo"
+  },
+  "credits": {
+    "019.jpg": "UNEMORI ARCHITECTS",
+    "020.jpg": "UNEMORI ARCHITECTS",
+    "021.jpg": "UNEMORI ARCHITECTS",
+    "022.jpg": "UNEMORI ARCHITECTS",
+    "023.jpg": "UNEMORI ARCHITECTS"
+  }
+}

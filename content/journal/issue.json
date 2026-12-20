@@ -1,0 +1,91 @@
+{
+  "articles": [
+    {
+      "slug": "nha-pho-hoi-an",
+      "title": "Sau cánh cửa một ngôi nhà phố Hội An",
+      "category": "Di sản",
+      "excerpt": "Từ ngoài phố, ta chỉ thấy một gian hàng nhỏ. Đi qua gian hàng ấy là một khoảng trời, một lối đi có mái và cả nếp sinh hoạt của gia đình phía sau.",
+      "cover": "hoi0.jpg"
+    },
+    {
+      "slug": "duong-ray-giua-vuon-high-line",
+      "title": "Đường ray giữa vườn trên cao ở New York",
+      "category": "Cảnh quan",
+      "excerpt": "Trên High Line, có chỗ bê tông thu dần thành những mũi nhọn giữa bụi cỏ. Đi dọc mép lối đi ấy, ta nhận ra cách một tuyến đường sắt chở hàng trở thành công viên.",
+      "cover": "high0.jpg"
+    },
+    {
+      "slug": "gian-tua-bin-tate-modern",
+      "title": "Một quảng trường dưới mái nhà máy điện",
+      "category": "Cải tạo",
+      "excerpt": "Ở Tate Modern, đường vào bảo tàng dốc xuống lòng một gian máy cũ. Từ đó, người ta có thể vào xem tranh, hẹn gặp bạn hoặc đứng nhìn thành phố đi qua đại sảnh.",
+      "cover": "tatefred.jpg"
+    },
+    {
+      "slug": "tu-hien-nha-den-san-trong",
+      "title": "Từ hiên nhà đến sân trong, một quãng đường để ngồi lại",
+      "category": "Không gian sống",
+      "excerpt": "Một dải sàn gỗ có thể vừa là lối đi, vừa là chỗ ngồi ngắm vườn. Từ hàng hiên Nhật Bản, thử tìm chỗ cho một khoảng nghỉ trong căn nhà của mình.",
+      "cover": "eng2.jpg"
+    },
+    {
+      "slug": "nhin-anh-sang-tren-mat-tuong",
+      "title": "Muốn biết một căn phòng sáng thế nào, hãy nhìn lên tường",
+      "category": "Kiến thức thiết kế",
+      "excerpt": "Ở Bảo tàng Nghệ thuật Kimbell, ánh sáng đi qua một khe hẹp rồi lan khắp vòm bê tông. Lần theo đường đi ấy, ta có thể hiểu vì sao một góc bàn cạnh cửa sổ vẫn dễ bị chói.",
+      "cover": "kim1.jpg"
+    }
+  ],
+  "images": {
+    "hoi0.jpg": {
+      "alt": "Dãy nhà phố Hội An trong một ngày mưa",
+      "credit": "lumoplank · CC0 1.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Hoi_An_-_HoiAn1457.jpg"
+    },
+    "hoi4.jpg": {
+      "alt": "Nhìn từ trên cao xuống những nếp mái ngói ở Hội An lúc lên đèn",
+      "credit": "NKSTTSSHNVN · CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Ph%E1%BB%91_c%E1%BB%95_H%E1%BB%99i_An_-_NKS.jpg"
+    },
+    "high0.jpg": {
+      "alt": "Thanh ray cũ ẩn giữa cây xanh ở công viên High Line",
+      "credit": "HadarHecht · CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:HighLineSept2021_08.jpg"
+    },
+    "high1.jpg": {
+      "alt": "Băng ghế và dải cỏ chen vào đường lát trên High Line vào tháng Ba",
+      "credit": "Daniel J. Prostak (Crocodiletiger~commonswiki) · CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:New_York%27s_High_Line_in_March_2025_28_seating_and_planting.jpg"
+    },
+    "tatefred.jpg": {
+      "alt": "Tác phẩm Anywhen trong gian tua-bin của Tate Modern năm 2016",
+      "credit": "Fred Romero · CC BY 2.0",
+      "source": "https://www.flickr.com/photos/129231073@N06/31237904964/"
+    },
+    "tate1.jpg": {
+      "alt": "Khách tham quan trong gian tua-bin của Tate Modern, London",
+      "credit": "Aaron Bihari · CC BY-SA 2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Tate_Modern_turbine_hall.jpg"
+    },
+    "eng2.jpg": {
+      "alt": "Hiên gỗ mở ra lối đá trong vườn Nhật Bản",
+      "credit": "Savannah Rivka · CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Garden_and_engawa_in_Japan_%28158%29.jpg"
+    },
+    "eng3.jpg": {
+      "alt": "Dải hiên giữa cửa trượt và sân vườn ở Nhật Bản",
+      "credit": "Ocdp · CC BY-SA 3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Engawa2.jpg"
+    },
+    "kim1.jpg": {
+      "alt": "Phòng tranh dưới vòm bê tông tại Bảo tàng Nghệ thuật Kimbell",
+      "credit": "Jmabel · CC BY-SA 3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Kimbell_Art_Museum_interior.jpg"
+    },
+    "kim0.jpg": {
+      "alt": "Tấm phản quang dưới khe lấy sáng trên đỉnh vòm Kimbell",
+      "credit": "grabadonut · CC BY-SA 2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Kimbell_Art_Museum_vault_and_light_reflector.jpg"
+    }
+  }
+}

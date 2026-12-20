@@ -29,4 +29,10 @@ const updatePassword = z.object({
 const redirectQuery = z.object({ redirect_to: z.string().url().max(2048).optional() }).strict();
 const logoutQuery = z.object({ scope: z.enum(['local', 'global', 'others']).default('local') }).strict();
 
-module.exports = { register, login, forgotPassword, resendConfirmation, callback, refresh, verifyEmail, updatePassword, redirectQuery, logoutQuery };
+const initialProfile = z.object({
+  name: z.string().trim().min(1).max(60).regex(/^[^\x00-\x1f\x7f]+$/),
+  bio: z.string().trim().max(300).regex(/^[^\x00]*$/),
+}).strict();
+const accountProfile = initialProfile.partial().refine(data => data.name !== undefined || data.bio !== undefined, 'Cần tên hiển thị hoặc giới thiệu.');
+
+module.exports = { register, login, forgotPassword, resendConfirmation, callback, refresh, verifyEmail, updatePassword, redirectQuery, logoutQuery, accountProfile, initialProfile };

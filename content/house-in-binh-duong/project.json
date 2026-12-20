@@ -1,0 +1,63 @@
+{
+  "source": "https://www.archdaily.com/1027066/house-in-binh-duong-tatelier",
+  "creator": {
+    "id": "tad-atelier",
+    "name": "Tad.atelier",
+    "city": "TP. Hồ Chí Minh",
+    "kind": "Văn phòng kiến trúc",
+    "description": "Ở Bảo Lộc, hiên nhà nối gian khách với vườn rau. Tại Bình Dương, dải cây sát bàn ăn nằm sau một lớp gạch thông gió. Còn ở Buôn Ma Thuột, một khoảng sân có cây xanh trở thành nơi hai tầng nhà cùng nhìn về.",
+    "philosophy": "Với Tad.atelier, một ngôi nhà cần có chỗ để gia đình thay đổi cách sử dụng theo thời gian. Những khoảng hiên, sân và lối đi cũng là nơi mọi người có thể dừng chân, gặp nhau và tận hưởng không khí ngoài trời.",
+    "websiteUrl": "https://www.tad-a.vn/",
+    "tags": [
+      "Kiến trúc",
+      "Nội thất",
+      "Quy hoạch đô thị"
+    ],
+    "bio": "Kiến trúc sư Vũ Tiến An thành lập Tad.atelier tại TP. Hồ Chí Minh năm 2016. Với mỗi công trình, nhóm bắt đầu từ việc tìm hiểu khu đất và thói quen của người sử dụng để định hình không gian sống."
+  },
+  "project": {
+    "slug": "house-in-binh-duong",
+    "name": "House in Binh Duong",
+    "city": "Bình Dương",
+    "type": "Nhà phố",
+    "style": "Nhiệt đới",
+    "area": 90,
+    "floors": 2,
+    "beds": 2,
+    "story": "Bên bàn ăn của ngôi nhà ở Bình Dương là một dải vườn hẹp. Nắng xuyên qua những ô gạch thông gió, in bóng lên tán lá rồi mới chạm tới gian bếp. Lớp tường bao này giúp gia đình giữ được sự riêng tư trên khu đất ở góc đường gần một khu công nghiệp.\n\nTad.atelier dành tầng trệt cho những sinh hoạt thường ngày. Phòng khách, bếp và bàn ăn cùng nhìn ra dải vườn. Hai phòng ngủ nằm hai bên cầu thang, mỗi phòng có một khoảng hiên riêng. Dọc theo lối đi, những khoảng sân nhỏ đưa gió vào sâu trong nhà.\n\nChủ nhà làm việc từ xa, ăn chay và dành thời gian thiền mỗi ngày. Cầu thang dẫn lên gian thiền yên tĩnh cạnh vườn trên mái. Rau và cây ăn quả trồng quanh nhà góp một phần vào bữa ăn của gia đình.",
+    "year": 2024
+  },
+  "credit": "Tad.atelier",
+  "cover": "002.jpg",
+  "captions": {
+    "001.jpg": "Lối vào nhà giữa hai mảng cây xanh",
+    "002.jpg": "Bàn ăn cạnh dải vườn và tường gạch thông gió",
+    "003.jpg": "Lối đi bên cầu thang và tủ gỗ",
+    "004.jpg": "Sân trong với lam gỗ và gạch thông gió",
+    "005.jpg": "Khu vườn trên mái nhìn từ trên cao",
+    "006.jpg": "Cây rủ bên khoảng thông tầng",
+    "007.jpg": "Bàn ăn nhìn từ phía đối diện khu vườn",
+    "008.jpg": "Khe sáng giữa các lớp tường thoáng",
+    "009.jpg": "Cửa phòng ngủ mở ra hiên riêng",
+    "010.jpg": "Góc giường ngủ hướng ra vườn",
+    "011.jpg": "Tán cây vươn qua giàn lam gỗ",
+    "012.jpg": "Cây xanh cạnh lối đi trong nhà",
+    "013.jpg": "Mái lấy sáng phía trên sân",
+    "014.jpg": "Tủ gỗ âm tường cạnh bộ bàn ăn",
+    "015.jpg": "Dải cây trồng dọc tường nhà",
+    "016.jpg": "Tường bao ôm theo góc đường",
+    "017.jpg": "Mặt ngoài ngôi nhà nhìn từ phố",
+    "018.jpg": "Toàn cảnh mái nhà từ trên cao",
+    "019.jpg": "Vị trí ngôi nhà giữa khu dân cư",
+    "020.jpg": "Sơ đồ khu đất tại Bình Dương",
+    "021.jpg": "Mặt bằng tầng trệt với hai phòng ngủ",
+    "022.jpg": "Mặt bằng tầng trên với gian thiền và vườn mái",
+    "023.jpg": "Sơ đồ trục đo cấu trúc ngôi nhà",
+    "024.jpg": "Sơ đồ trục đo các lớp không gian",
+    "025.jpg": "Sơ đồ trục đo tổng thể công trình",
+    "026.jpg": "Mặt cắt qua các khoảng sân",
+    "027.jpg": "Mặt cắt thể hiện cao độ hai tầng",
+    "028.jpg": "Chi tiết hai mặt đứng của ngôi nhà",
+    "029.jpg": "Ảnh sân trong và sơ đồ kiến trúc"
+  }
+}

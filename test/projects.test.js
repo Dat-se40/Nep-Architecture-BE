@@ -8,6 +8,7 @@ const { PGLiteSocketServer } = require('@electric-sql/pglite-socket');
 const { PrismaClient } = require('../generated/prisma');
 const { PrismaPg } = require('@prisma/adapter-pg');
 const { createPublicProjectsRouter, createAdminProjectsRouter } = require('../routes/projects');
+const createArticleRouter = require('../routes/articles');
 const errorHandler = require('../middleware/error-handler');
 const { r2Config } = require('../configuration/r2');
 
@@ -16,6 +17,8 @@ const input = { slug: 'test-house', name: 'Nhà thử nghiệm', creatorId: 'stu
 
 before(async () => {
   pg = await PGlite.create();
+  // Match Supabase. Prisma's timestamp parameters are interpreted in the session timezone.
+  await pg.exec("SET TIME ZONE 'UTC'");
   await pg.exec('CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth; CREATE TABLE auth.users (id uuid PRIMARY KEY);');
   for (const name of (await readdir('prisma/migrations')).filter(name => /^\d/.test(name)).sort()) {
     await pg.exec(await readFile(`prisma/migrations/${name}/migration.sql`, 'utf8'));
@@ -30,6 +33,7 @@ before(async () => {
     : { data: null, error: { status: 401 } } } };
   const app = express();
   app.use(express.json());
+  app.use('/api', createArticleRouter(db, supabase, async id => id === 'admin' ? 'admin' : 'member'));
   app.use('/api/projects', createPublicProjectsRouter(db));
   app.use('/api/admin', createAdminProjectsRouter(db, supabase, async id => id === 'admin' ? 'admin' : 'member'));
   app.use(errorHandler);
@@ -53,6 +57,52 @@ async function call(path, { method = 'GET', token, body } = {}) {
   });
   return { status: response.status, body: await response.json() };
 }
+
+const post = { slug: 'hien-nha', title: 'Hiên nhà', category: 'Kiến trúc', excerpt: 'Nắng trên hiên', content: '## Hướng nắng\n\nMột góc nhỏ.', coverId: null, status: 'draft' };
+
+test('journal management is admin-only and validates input', async () => {
+  for (const [token, code] of [[undefined, 401], ['member', 403]]) {
+    for (const [method, suffix] of [['GET', ''], ['GET', '/hien-nha'], ['POST', ''], ['PUT', '/hien-nha'], ['POST', '/hien-nha/unpublish']]) {
+      assert.equal((await call('/api/admin/articles' + suffix, { method, token, body: method === 'GET' ? undefined : post })).status, code);
+    }
+  }
+  for (const invalid of [{ slug: 'sân trong' }, { slug: '../x' }, { status: 'published', content: '  ' }, { coverId: '999999' }, { publishedAt: '2026' }]) {
+    assert.equal((await call('/api/admin/articles', { method: 'POST', token: 'admin', body: { ...post, ...invalid } })).status, 422);
+  }
+  assert.equal(await db.article.count(), 0);
+});
+
+test('journal drafts stay private until published and can be edited and withdrawn', async () => {
+  const path = '/api/admin/articles';
+  const detail = path + '/' + post.slug;
+  const read = '/api/articles/' + post.slug;
+  const create = { method: 'POST', token: 'admin', body: post };
+  const update = body => call(detail, { method: 'PUT', token: 'admin', body });
+  assert.equal((await call(path, create)).status, 201);
+  assert.equal((await call(path, create)).status, 409);
+  assert.equal((await call(path, { token: 'admin' })).body.items.length, 1);
+  assert.equal((await call(detail, { token: 'admin' })).body.article.content, post.content);
+  assert.equal((await call(read)).status, 404);
+  assert.deepEqual((await call('/api/articles')).body.items, []);
+  const published = { ...post, status: 'published' };
+  const result = await update(published);
+  assert.equal(result.status, 200);
+  assert.ok(result.body.article.publishedAt);
+  assert.equal((await call('/api/articles')).body.items[0].title, post.title);
+  assert.equal((await call(read)).body.article.content, post.content);
+  assert.equal((await update({ ...published, title: 'Góc hiên' })).body.article.publishedAt, result.body.article.publishedAt);
+  assert.equal((await call(read)).body.article.title, 'Góc hiên');
+  const withdrawn = await call(detail + '/unpublish', { method: 'POST', token: 'admin' });
+  assert.equal(withdrawn.body.article.status, 'draft');
+  assert.equal(withdrawn.body.article.publishedAt, null);
+  assert.equal(withdrawn.body.article.title, 'Góc hiên');
+  assert.equal((await call(detail, { token: 'admin' })).body.article.content, post.content);
+  assert.equal((await call(read)).status, 404);
+  assert.equal((await update(published)).status, 200);
+  assert.equal((await update(post)).status, 200);
+  assert.equal((await call(read)).status, 404);
+  assert.deepEqual((await call('/api/articles')).body.items, []);
+});
 
 test('anonymous and ordinary members cannot create projects', async () => {
   assert.equal((await call('/api/admin/projects', { method: 'POST', body: input })).status, 401);
@@ -78,6 +128,8 @@ test('draft creation, publishing, editing and archiving work through Prisma', as
   assert.equal(edited.status, 200);
   assert.equal(edited.body.project.beds, 0);
   assert.equal(edited.body.project.area, null);
+  assert.equal((await call('/api/projects/test-house')).body.project.name, 'Nhà đã cập nhật');
+  assert.equal((await call('/api/projects')).body.items[0].area, null);
 
   const archived = await call('/api/admin/projects/test-house', { method: 'DELETE', token: 'admin' });
   assert.equal(archived.status, 200);
@@ -104,6 +156,11 @@ test('filters, totals, deterministic pagination and publication dates agree', as
   assert.equal((await call('/api/projects?area=medium')).body.total, 1);
   assert.equal((await call('/api/projects?minArea=150&maxArea=250')).body.total, 1);
   assert.equal((await call('/api/projects?q=STUDIO')).body.total, 3);
+  assert.equal((await call('/api/projects?q=' + encodeURIComponent("O'Brien"))).body.total, 0);
+  assert.equal((await call('/api/projects?area=small&creatorId=studio&sort=name')).body.items[0].slug, 'alpha');
+  assert.equal((await call('/api/projects?area=large&creatorId=studio&sort=name')).body.items[0].slug, 'gamma');
+  const beyond = await call('/api/projects?page=12&pageSize=2');
+  assert.deepEqual(beyond.body, { items: [], total: 3, page: 12, pageSize: 2, totalPages: 2 });
   const emptyFilters = await call('/api/projects?q=&type=&style=&city=&area=&minArea=&maxArea=&sort=&page=&pageSize=');
   assert.equal(emptyFilters.status, 200);
   assert.equal(emptyFilters.body.total, 3);
@@ -112,6 +169,10 @@ test('filters, totals, deterministic pagination and publication dates agree', as
   assert.equal((await call('/api/projects/private')).status, 404);
   const filters = await call('/api/projects/filters');
   assert.deepEqual(filters.body.types, ['Nhà phố']);
+  const collections = await call('/api/projects/collections/summary');
+  assert.equal(collections.status, 200);
+  assert.deepEqual(collections.body.types, [{ value: 'Nhà phố', count: 3, coverUrl: null }]);
+  assert.equal(collections.body.styles.reduce((sum, group) => sum + group.count, 0), 3);
   assert.equal((await call('/api/admin/projects?status=draft', { token: 'admin' })).body.total, 1);
 });
 
@@ -144,4 +205,112 @@ test('creator selection and gallery order are validated and changed atomically',
   const options = await call('/api/admin/projects/options', { token: 'admin' });
   assert.equal(options.status, 200);
   assert.equal(options.body.creators.length, 2);
+});
+
+test('bulk import shares media, preserves order, blocks repeated uploads and rolls back bad posts', async t => {
+  const { publish } = require('../scripts/import-content');
+  const old = process.env.R2_PUBLIC_BASE_URL;
+  process.env.R2_PUBLIC_BASE_URL = 'https://images.example.org';
+  t.after(() => { if (old) process.env.R2_PUBLIC_BASE_URL = old; else delete process.env.R2_PUBLIC_BASE_URL; });
+  const calls = [];
+  const client = { send: async cmd => { calls.push(cmd.constructor.name); } };
+  const tinyWebp = await require('sharp')({ create: { width: 2, height: 2, channels: 3, background: '#fff' } }).webp().toBuffer();
+  const batch = {
+    creator: { id: 'import-studio', name: 'Import Studio', tags: ['Kiến trúc'], websiteUrl: 'https://example.org/' },
+    project: { ...input, creatorId: 'import-studio', slug: 'import-home', status: 'published' },
+    images: ['2.jpg', '1.jpg'].map(name => ({ name, bytes: tinyWebp, metadata: { alt: name } })),
+    duplicates: new Map([['3.jpg', '1.jpg']]),
+    posts: [{ slug: 'san-trong', title: 'Sân trong', category: 'Nhà', excerpt: 'Nhà nhỏ', cover: '4.jpg', content: '![Hiên]({{image:2.jpg}})' }],
+  };
+  await assert.rejects(publish(batch, db, client), /Thiếu ảnh/);
+  assert.deepEqual(calls, ['PutObjectCommand', 'PutObjectCommand', 'DeleteObjectCommand', 'DeleteObjectCommand']);
+  assert.equal(await db.project.count({ where: { slug: batch.project.slug } }), 0);
+  assert.equal(await db.creator.count({ where: { id: batch.creator.id } }), 0);
+  batch.posts[0].cover = '3.jpg';
+  await publish(batch, db, client);
+  const studio = await db.creator.findUnique({ where: { id: batch.creator.id } });
+  assert.deepEqual(studio.tags, batch.creator.tags);
+  assert.equal(studio.websiteUrl, batch.creator.websiteUrl);
+  const project = (await call('/api/projects/import-home')).body.project;
+  const article = (await call('/api/articles/san-trong')).body.article;
+  assert.equal(article.coverId, project.images[1].id);
+  assert.equal(article.content, '![Hiên](' + project.images[0].url + ')');
+  await assert.rejects(publish(batch, db, client), /cùng slug/);
+  assert.equal(calls.length, 6);
+});
+
+test('public cards keep the cover but the full story and ordered gallery load only on detail', async () => {
+  const slug = 'card-example';
+  const images = await Promise.all(['first', 'last'].map(objectKey => db.image.create({
+    data: { bucket: r2Config().bucket, objectKey, mime: 'image/webp', bytes: 3n },
+  })));
+  const imageIds = images.map(i => i.id.toString());
+  const path = '/api/admin/projects/' + slug;
+  const create = await call('/api/admin/projects', {
+    method: 'POST', token: 'admin', body: { ...input, slug, name: 'Card Example', status: 'published', imageIds },
+  });
+  assert.equal(create.status, 201);
+  const list = () => call('/api/projects?q=Card%20Example');
+  const [card] = (await list()).body.items;
+  const { project } = (await call('/api/projects/' + slug)).body;
+  assert.equal(card.coverUrl, project.coverUrl);
+  assert.equal('story' in card || 'images' in card, false);
+  assert.equal(project.story, input.story);
+  assert.deepEqual(project.images.map(i => i.id), imageIds);
+  assert.equal((await call('/api/admin/projects?q=Card%20Example', { token: 'admin' })).body.items[0].story, input.story);
+  await call(path, { method: 'DELETE', token: 'admin' });
+  assert.equal((await list()).body.total, 0);
+  assert.equal((await call('/api/projects/' + slug)).status, 404);
+});
+
+test('large public JSON supports gzip, Brotli and identity with identical results', async () => {
+  const article = { ...post, slug: 'compression-test', status: 'published', content: 'Nép. '.repeat(300) };
+  assert.equal((await call('/api/admin/articles', { method: 'POST', token: 'admin', body: article })).status, 201);
+  const path = base + '/api/articles/' + article.slug;
+  const read = encoding => fetch(path, { headers: { 'Accept-Encoding': encoding } });
+  const plain = await read('identity');
+  assert.equal(plain.headers.get('content-encoding'), null);
+  const data = await plain.json();
+  for (const encoding of ['gzip', 'br']) {
+    const response = await read(encoding);
+    assert.equal(response.headers.get('content-encoding'), encoding);
+    assert.match(response.headers.get('vary'), /Accept-Encoding/i);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await response.json(), data);
+  }
+  const admin = await fetch(base + '/api/admin/articles/' + article.slug, { headers: { Authorization: 'Bearer admin', 'Accept-Encoding': 'gzip' } });
+  assert.equal(admin.headers.get('content-encoding'), null);
+});
+
+test('public aggregates bound cache lifetime to the next scheduled project even for an empty page', async () => {
+  const reads = require('../services/public-projects');
+  const scheduled = { ...input, slug: 'scheduled-card', status: 'published', publishedAt: new Date(Date.now() + 60000).toISOString() };
+  assert.equal((await call('/api/admin/projects', { method: 'POST', token: 'admin', body: scheduled })).status, 201);
+  const empty = await reads.list(db, { page: 1, pageSize: 3, q: 'no-results' });
+  assert.deepEqual(empty.value.items, []);
+  for (const result of [empty, await reads.filters(db), await reads.collections(db)]) {
+    assert.ok(result.nextMs > 0 && result.nextMs <= 61000, String(result.nextMs));
+  }
+  assert.equal((await call('/api/projects/' + scheduled.slug)).status, 404);
+});
+
+test('admin search folds Vietnamese before filtering, counting and paging', async () => {
+  await db.creator.create({ data: { id: 'vietnamese', name: 'Đặng Đạt', tags: [] } });
+  for (const slug of ['search-a', 'search-b']) {
+    await db.project.create({ data: { ...input, slug, name: 'Đồi nắng', city: 'Buôn Ma Thuột',
+      creatorId: 'vietnamese', status: 'draft' } });
+  }
+  const search = async (q, filters = '') => {
+    const result = await call('/api/admin/projects?q=' + encodeURIComponent(q) + filters, { token: 'admin' });
+    assert.equal(result.status, 200);
+    return result.body;
+  };
+  for (const q of ['buon ma thuot', 'Buôn Ma Thuột', 'DOI NANG', 'dang dat', 'ĐẶNG ĐẠT']) {
+    const page = await search(q, '&page=2&pageSize=1&status=draft');
+    assert.equal(page.total, 2);
+    assert.deepEqual(page.items.map(row => row.slug), ['search-b']);
+  }
+  assert.equal((await search('dang dat', '&status=published')).total, 0);
+  assert.equal((await search('doi nang', '&page=3&pageSize=1')).total, 2);
+  assert.equal((await search("O'Brien")).total, 0);
 });

@@ -18,7 +18,7 @@ async function setup(t, upstream = async () => json(session)) {
   } });
   const supabase = { auth: { getUser: async token => token === 'user-token' || token === 'second-user-token' ? { data: { user: token === 'user-token' ? user : { ...user, id: 'user-two' } }, error: null } : { data: { user: null }, error: { status: 401 } } } };
   const app = express(); app.use(express.json());
-  app.use('/api/auth', createAuthRouter(supabase, async () => 'member', service)); app.use(errorHandler);
+  app.use('/api/auth', createAuthRouter(supabase, async () => 'member', { service })); app.use(errorHandler);
   const server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
   return { calls, request: async (path, body, { token, method = 'POST' } = {}) => {

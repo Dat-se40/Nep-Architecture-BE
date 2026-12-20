@@ -36,6 +36,7 @@ before(async () => {
   process.env.R2_SECRET_ACCESS_KEY = 'test-secret';
   process.env.API_PUBLIC_URL = '';
   pg = await PGlite.create();
+  await pg.exec("SET TIME ZONE 'UTC'");
   await pg.exec('CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE nep_api; CREATE SCHEMA auth; CREATE TABLE auth.users (id uuid PRIMARY KEY);');
   await pg.exec(await readFile('prisma/migrations/20261110000000_init_nep/migration.sql', 'utf8'));
   // Simulate a deployed database containing legacy Creator and role data.
@@ -58,7 +59,7 @@ before(async () => {
     uploadPrivateImage: (...args) => uploadPrivateImage(...args, { send: async command => { if (command.constructor.name === 'PutObjectCommand') privatePutCount++; } }),
   });
   const app = express(); app.use(express.json());
-  app.use('/api/auth', createAuthRouter(supabase, resolveRole, {}));
+  app.use('/api/auth', createAuthRouter(supabase, resolveRole, { db }));
   app.use('/api/designer-applications', routes.applications);
   app.use('/api/designers', routes.designers);
   app.use('/api/designer', routes.workspace);
@@ -105,6 +106,34 @@ test('migration preserves legacy Creator and role data without granting Designer
   assert.equal((await post('/api/designer/projects', undefined, { slug: 'denied' })).status, 401);
   assert.equal((await post('/api/designer/projects', 'member', { slug: 'denied' })).status, 403);
   assert.equal((await call('/api/admin/designer-applications', { token: 'member' })).status, 403);
+});
+
+test('account edits survive new reads and cannot change identity, consent, permissions or another profile', async () => {
+  const edit = (token, body) => call('/api/auth/profile', { method: 'PATCH', token, body });
+  const me = async token => (await call('/api/auth/me', { token })).body.user;
+  assert.equal((await edit(undefined, { name: 'Test' })).status, 401);
+  for (const body of [{}, { name: ' ' }, { name: 'X'.repeat(61) }, { bio: 'Y'.repeat(301) },
+    { name: 'Test', id: ids.member }, { bio: 'Test', role: 'admin' }, { termsVersion: 'v2' }]) {
+    assert.equal((await edit('admin', body)).status, 422);
+  }
+  assert.deepEqual((await me('admin')).profile, { name: 'admin', bio: '', persisted: false });
+  assert.equal(await db.profile.findUnique({ where: { id: ids.admin } }), null);
+  const first = await edit('admin', { bio: '  Tôi yêu kiến trúc.  ' });
+  assert.equal(first.status, 200);
+  assert.equal(first.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(first.body, { id: ids.admin, profile: { name: 'admin', bio: 'Tôi yêu kiến trúc.', persisted: true } });
+  assert.equal((await edit('admin', { name: '  Minh  ' })).status, 200);
+  assert.deepEqual((await me('admin')).profile, { name: 'Minh', bio: 'Tôi yêu kiến trúc.', persisted: true });
+  assert.equal((await me('admin')).role, 'admin');
+  assert.equal((await db.profile.findUnique({ where: { id: ids.admin } })).termsAcceptedAt, null);
+  assert.deepEqual((await edit('admin', { bio: '' })).body.profile, { name: 'Minh', bio: '', persisted: true });
+  const old = { name: 'Hà', bio: 'Hồ sơ cũ' };
+  assert.deepEqual((await post('/api/auth/profile', 'other', old)).body.profile, { ...old, persisted: true });
+  assert.equal((await post('/api/auth/profile', 'admin', old)).body.profile.name, 'Minh');
+  const original = await db.profile.findUnique({ where: { id: ids.member } });
+  assert.equal(original.displayName, 'Legacy');
+  assert.equal((await edit('member', { name: 'An' })).status, 200);
+  assert.deepEqual(await db.profile.findUnique({ where: { id: ids.member } }), { ...original, displayName: 'An' });
 });
 
 test('applications validate, prevent duplicate active records and expose only own history', async () => {
@@ -193,6 +222,13 @@ test('publish approval uses the immutable submitted snapshot and is idempotent',
   assert.equal(await db.project.count({ where: { slug: 'designer-house' } }), 1);
   const image = publicProject.body.project.images[0];
   assert.match(image.url, /^\/api\/media\/approved\//);
+  const [card] = (await call('/api/designers/' + creatorId)).body.projects.items;
+  assert.equal(card.coverUrl, image.url);
+  assert.equal('images' in card || 'story' in card, false);
+  assert.equal((await call('/api/designers/' + creatorId + '?page=50')).body.projects.total, 1);
+  const directory = await call('/api/designers?page=50');
+  assert.deepEqual(directory.body.items, []);
+  assert.ok(directory.body.total >= 1);
   assert.equal((await call(image.url)).status, 200);
 });
 
@@ -349,6 +385,62 @@ test('simultaneous submissions stay unique and an approval cannot race past owne
   assert.equal((await call('/api/projects/concurrent-review')).status, 404);
   assert.equal((await db.designerProject.findUnique({ where: { id } })).status, 'unpublished');
   assert.equal(await db.publishRequest.count({ where: { projectId: id, status: 'pending' } }), 0);
+});
+
+test('one-step submission and paginated admin inbox cover both kinds without exposing private fields', async () => {
+  const path = '/api/admin/review-inbox';
+  assert.equal((await call(path, { token: 'owner' })).status, 403);
+  const input = { slug: 'inbox-house', name: 'Nhà bên hiên', type: 'Nhà ở', style: 'Hiện đại', city: 'Huế',
+    area: 100, floors: 1, beds: 2, year: 2024, story: 'Một câu chuyện hoàn chỉnh để gửi duyệt nội dung công trình.', imageIds: [otherAsset.id] };
+  const submit = '/api/designer/projects/submit';
+  assert.equal((await post(submit, 'other', { ...input, story: '' })).status, 422);
+  assert.equal((await post(submit, 'owner', input)).status, 422);
+  const created = await post(submit, 'other', input);
+  assert.equal(created.status, 201);
+  assert.equal(created.body.project.status, 'pending');
+  const get = async query => (await call(path + query, { token: 'admin' })).body;
+  const all = await get('');
+  assert.ok(all.items.some(i => i.category === 'applications'));
+  assert.ok(all.items.some(i => i.category === 'publish' && i.title === input.name && i.status === 'pending'));
+  assert.ok(all.items.every(i => !i.email && !i.snapshot && !i.data));
+  assert.deepEqual((await get('?pageSize=1&page=2')).items, [all.items[1]]);
+  const filtered = await get('?category=publish&status=pending');
+  assert.ok(filtered.items.length && filtered.items.every(i => i.category === 'publish' && i.status === 'pending'));
+  assert.equal((await get('?category=applications&status=cancelled')).total, 0);
+});
+
+test('designer notifications use the actual submitted version and decision time, scoped to the owner', async () => {
+  const path = '/api/designer/notifications';
+  assert.equal((await call(path)).status, 401);
+  assert.equal((await call(path, { token: 'member' })).status, 403);
+  const own = await call(path, { token: 'owner' });
+  assert.equal(own.status, 200);
+  assert.match(own.headers.get('cache-control'), /no-store/);
+  const approved = own.body.items.find(item => item.id === requestId);
+  const request = await db.publishRequest.findUnique({ where: { id: requestId } });
+  assert.deepEqual(approved, { id: requestId, projectId, title: 'Bản đầu', status: 'approved',
+    version: request.version, reason: null, occurredAt: request.reviewedAt.toISOString() });
+  assert.ok(own.body.items.some(item => !item.projectId && item.status === 'approved'));
+  assert.ok(own.body.items.every((item, i, items) => !i || items[i - 1].occurredAt >= item.occurredAt));
+  const other = await call(path, { token: 'other' });
+  assert.ok(other.body.items.some(item => item.status === 'pending' && item.title === 'Nhà bên hiên'));
+  assert.ok(other.body.items.every(item => !own.body.items.some(row => row.id === item.id)));
+});
+
+test('review notifications filter by owner and status before pagination', async () => {
+  const entries = ['pending', 'published', 'rejected', ...Array(20).fill('draft')];
+  await db.designerProject.createMany({ data: entries.map((status, i) => ({
+    creatorId, status, slug: 'notice-' + i, data: { name: 'Notice ' + i },
+    updatedAt: new Date(Date.now() + (i + 1) * 60000)
+  })) });
+  const list = async (query, token = 'owner') => (await call('/api/designer/projects?' + query, { token })).body;
+  assert.ok((await list('pageSize=20')).items.every(row => row.status === 'draft'));
+  const reviews = await list('view=reviews&pageSize=2');
+  assert.deepEqual(reviews.items.map(row => row.slug), ['notice-2', 'notice-1']);
+  assert.equal((await list('view=reviews&pageSize=2&page=2')).items[0].slug, 'notice-0');
+  assert.ok(reviews.total >= 3 && reviews.total <= (await list('')).total - 20);
+  assert.ok((await list('view=reviews', 'other')).items.every(row => !row.slug.startsWith('notice-')));
+  assert.equal((await call('/api/designer/projects?view=invalid', { token: 'owner' })).status, 422);
 });
 
 test('application rate limiting returns structured 429 with Retry-After', async () => {

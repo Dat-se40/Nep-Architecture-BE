@@ -23,7 +23,9 @@
     "auth:check": "node scripts/check-auth.js",
     "admin:check": "node scripts/check-admins.js",
     "r2:check": "node scripts/check-r2.js",
+    "r2:optimize": "node scripts/optimize-images.js",
     "projects:check": "node scripts/check-projects.js",
+    "content:import": "node scripts/import-content.js",
     "test": "node --test"
   },
   "repository": {
@@ -44,12 +46,14 @@
     "@prisma/client": "7.10.1",
     "@scalar/express-api-reference": "0.10.35",
     "@supabase/supabase-js": "2.119.0",
+    "compression": "1.8.1",
     "cors": "2.8.6",
     "dotenv": "18.0.10",
     "express": "^5.3.0",
     "multer": "2.5.0",
     "pg": "8.23.1",
     "sharp": "0.35.5",
+    "yauzl": "3.4.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

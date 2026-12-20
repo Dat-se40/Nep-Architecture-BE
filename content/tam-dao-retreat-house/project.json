@@ -1,0 +1,56 @@
+{
+  "source": "https://www.archdaily.com/1036322/tam-dao-retreat-house-idee-architects",
+  "creator": {
+    "id": "idee-architects",
+    "name": "Idee architects",
+    "kind": "Văn phòng kiến trúc",
+    "bio": "Idee architects thiết kế Tam Dao Retreat House giữa rừng thông, với các khối nhà nhỏ đặt ở những cao độ khác nhau.",
+    "tags": [
+      "Kiến trúc",
+      "Nhà trên dốc"
+    ],
+    "description": "Nhóm khảo sát các khoảng trống giữa cây trước khi đặt móng. Những cầu nối nhẹ rút ngắn quãng đi giữa các phòng mà vẫn giữ được địa hình bên dưới."
+  },
+  "project": {
+    "slug": "tam-dao-retreat-house",
+    "name": "Tam Dao Retreat House",
+    "city": "Tam Đảo",
+    "type": "Nhà nghỉ dưỡng",
+    "style": "Hiện đại",
+    "area": null,
+    "year": 2023,
+    "floors": 2,
+    "beds": 4,
+    "story": "Cả 52 cây thông trên khu đất 2.000 m² ở Tam Đảo vẫn đứng nguyên vị trí sau khi ngôi nhà hoàn thành. Giữa các thân cây, Idee architects đặt ba khối nhà men theo sườn đồi. Một khối cao hai tầng, hai khối còn lại chỉ có một tầng.\n\nĐể đi từ gian này sang gian khác, gia đình bước qua những cầu nối bằng thép và kính, ngang tầm tán cây. Phòng khách, bếp và bốn phòng ngủ nằm ở phần đất cao. Ở những góc phòng có hai mặt kính gặp nhau, tầm nhìn tiếp tục chạy dọc triền dốc xuống hồ bơi phía dưới."
+  },
+  "credit": "Triệu Chiến",
+  "cover": "002.jpg",
+  "captions": {
+    "001.jpg": "Các khối kính giữa rừng thông",
+    "002.jpg": "Nhà nghỉ men theo sườn đồi",
+    "003.jpg": "Đường vào dưới tán cây",
+    "004.jpg": "Hành lang kính dọc nhà",
+    "005.jpg": "Đá tự nhiên bên chân công trình",
+    "006.jpg": "Khối nhà thấp giữa rừng",
+    "007.jpg": "Mặt kính phía sau hàng thông",
+    "008.jpg": "Lối đi có mái che",
+    "009.jpg": "Cầu nối giữa hai khối nhà",
+    "010.jpg": "Góc phòng mở ra thung lũng",
+    "011.jpg": "Cửa kính trượt bên hiên",
+    "012.jpg": "Gian bếp nhìn ra rừng",
+    "013.jpg": "Không gian chung và bàn ăn",
+    "014.jpg": "Cửa phòng bên sàn gỗ ngoài trời",
+    "015.jpg": "Phòng khách dưới tán cây",
+    "016.jpg": "Ánh nắng trên tường bên thân thông",
+    "017.jpg": "Khối hai tầng nhìn từ sườn dốc",
+    "018.jpg": "Hàng thông nhìn từ trong nhà",
+    "019.jpg": "Mặt bằng tầng một",
+    "020.jpg": "Mặt bằng tầng hai",
+    "021.jpg": "Tổng mặt bằng giữa rừng thông"
+  },
+  "credits": {
+    "019.jpg": "Idee architects",
+    "020.jpg": "Idee architects",
+    "021.jpg": "Idee architects"
+  }
+}

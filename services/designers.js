@@ -1,8 +1,10 @@
 const HttpError = require('../lib/http-error');
 const { publicImageUrl } = require('../configuration/r2');
-const { publicCreatorWhere, publishedWhere } = require('../lib/visibility');
+const { publicSrcSet } = require('./image-variants');
+const { Prisma: { sql } } = require('../generated/prisma');
+const { publicCache, catalogWrite } = require('../lib/public-cache');
 const { materializeAsset } = require('./designer-media');
-const { projectDTO } = require('./projects');
+const { projectPage, pageDTO, nextProject, published, imageFields } = require('./public-projects');
 const { pageResult } = require('./designer-applications');
 
 const profileInclude = { avatar: { include: { designerAsset: { select: { id: true } } } }, cover: { include: { designerAsset: { select: { id: true } } } } };
@@ -11,11 +13,28 @@ function profileDTO(row, own = false) {
     description: row.description, philosophy: row.philosophy, specialties: row.tags,
     websiteUrl: row.websiteUrl, portfolioUrl: row.portfolioUrl, socials: row.socials,
     avatarUrl: row.avatar ? publicImageUrl(row.avatar) : null, coverUrl: row.cover ? publicImageUrl(row.cover) : null,
+    coverSrcSet: publicSrcSet(row.cover),
     ...(own ? { contactEmail: row.contactEmail, publicContact: { email: row.showEmail },
       avatarAssetId: row.avatar?.designerAsset?.id || null, coverAssetId: row.cover?.designerAsset?.id || null }
       : row.showEmail ? { contactEmail: row.contactEmail } : {}),
   };
 }
+
+// Same visibility rules as publicCreatorWhere, including editorial studios without accounts.
+const visibleCreator = sql`(
+  (c.auth_user_id IS NULL AND EXISTS (
+    SELECT 1 FROM nep.projects p WHERE p.creator_id = c.id AND ${published}
+  )) OR (c.auth_user_id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM nep.designer_applications a WHERE a.creator_id = c.id AND a.status = 'approved'
+  ))
+)`;
+
+const publicProfile = sql`SELECT c.id, c.name, c.kind, c.city, c.bio, c.description, c.philosophy, c.tags,
+    c.website_url AS "websiteUrl", c.portfolio_url AS "portfolioUrl", c.socials, c.show_email AS "showEmail",
+    CASE WHEN c.show_email THEN c.contact_email END AS "contactEmail",
+    (SELECT ${imageFields} FROM nep.images i WHERE i.id = c.avatar_id) AS avatar,
+    (SELECT ${imageFields} FROM nep.images i WHERE i.id = c.cover_id) AS cover
+  FROM nep.creators c WHERE ${visibleCreator}`;
 
 async function ownedCreator(db, userId) {
   const row = await db.creator.findFirst({ where: { authUserId: userId, applications: { some: { authUserId: userId, status: 'approved' } } }, include: profileInclude });
@@ -40,24 +59,29 @@ function createDesignerService(db) {
       return profileDTO(await tx.creator.update({ where: { id: creator.id }, data, include: profileInclude }), true);
     });
   }
-  async function list(query) {
-    const where = publicCreatorWhere();
-    const [rows, total] = await db.$transaction([
-      db.creator.findMany({ where, include: profileInclude, orderBy: [{ name: 'asc' }, { id: 'asc' }], skip: (query.page - 1) * query.pageSize, take: query.pageSize }),
-      db.creator.count({ where }),
-    ], { isolationLevel: 'RepeatableRead' });
-    return pageResult(rows, total, query, row => profileDTO(row));
+  const cache = publicCache(db);
+  function list(query) {
+    return cache.read(['designers', query], 300, async () => {
+      const [row] = await db.$queryRaw`
+        SELECT ${nextProject} AS "nextMs",
+          (SELECT count(*)::int FROM nep.creators c WHERE ${visibleCreator}) AS total,
+          coalesce(jsonb_agg(profiles ORDER BY profiles.name, profiles.id), '[]'::jsonb) AS items
+        FROM (${publicProfile} ORDER BY c.name, c.id LIMIT ${query.pageSize}
+              OFFSET ${(query.page - 1) * query.pageSize}) profiles`;
+      return { value: pageResult(row.items, row.total, query, item => profileDTO(item)), nextMs: row.nextMs };
+    });
   }
-  async function detail(id, query) {
-    return db.$transaction(async tx => {
-      const row = await tx.creator.findFirst({ where: { id, ...publicCreatorWhere() }, include: profileInclude });
+  function detail(id, query) {
+    return cache.read(['designer', id, query], 300, async () => {
+      const [row] = await db.$queryRaw`
+        SELECT to_jsonb(profile) AS designer, projects.*
+        FROM (${publicProfile} AND c.id = ${id}) profile
+        CROSS JOIN (${projectPage({ ...query, creatorId: id })}) projects`;
       if (!row) throw new HttpError(404, 'Không tìm thấy Designer.', 'DESIGNER_NOT_FOUND');
-      const where = { creatorId: id, ...publishedWhere() };
-      const projects = await tx.project.findMany({ where, include: { creator: { select: { id: true, name: true, city: true, kind: true } }, images: { orderBy: { position: 'asc' }, include: { image: true } } }, orderBy: [{ publishedAt: 'desc' }, { slug: 'asc' }], skip: (query.page - 1) * query.pageSize, take: query.pageSize });
-      return { designer: profileDTO(row), projects: pageResult(projects, await tx.project.count({ where }), query, projectDTO) };
-    }, { isolationLevel: 'RepeatableRead' });
+      return { value: { designer: profileDTO(row.designer), projects: pageDTO(row, query) }, nextMs: row.nextMs };
+    });
   }
-  return { own, update, list, detail };
+  return { own, update: (userId, input) => catalogWrite(db, update(userId, input)), list, detail };
 }
 
 module.exports = { createDesignerService, ownedCreator };

@@ -1,0 +1,61 @@
+{
+  "source": "https://www.archdaily.com/1006812/hoi-an-house-renovation-k59-atelier",
+  "creator": {
+    "id": "k59-atelier",
+    "name": "k59 atelier",
+    "kind": "Văn phòng kiến trúc",
+    "bio": "k59 atelier cải tạo một ngôi nhà ở Cẩm Hà bằng cách khảo sát lại kết cấu cũ và tìm hiểu cách sinh hoạt trong những ngôi nhà gỗ ở phố cổ Hội An.",
+    "tags": [
+      "Cải tạo",
+      "Kiến trúc",
+      "Nội thất"
+    ],
+    "description": "Trước khi chia lại phòng, nhóm giữ những gì còn dùng được và thay đổi đường đi trong nhà. Các hiên nhỏ tạo khoảng lùi giữa nơi nghỉ riêng và không gian chung."
+  },
+  "project": {
+    "slug": "hoi-an-house-renovation",
+    "name": "Hoi An House Renovation",
+    "city": "Hội An",
+    "type": "Nhà cải tạo",
+    "style": "Bản địa đương đại",
+    "area": 140,
+    "year": 2023,
+    "floors": 2,
+    "beds": null,
+    "story": "Ở Cẩm Hà, cách phố cổ Hội An một quãng, k59 atelier tìm lại cách những gia đình đông người từng chia sẻ một ngôi nhà gỗ. Qua một lớp cửa, một khoảng hiên rồi mới đến phòng riêng. Khi cửa mở, người trong phòng có thể nhìn thấy sinh hoạt ở gian chung.\n\nĐể hai tầng gần nhau hơn, nhóm cắt bớt một phần sàn trên và đặt cầu thang gỗ cạnh khoảng thông tầng mới. Những bức tường cũ được sửa lại, giữ nguyên dấu vết của vật liệu. Đặt cạnh khung cửa và lan can gỗ mới, chúng cho người ở nhận ra căn nhà đã thay đổi ra sao."
+  },
+  "credit": "k59 atelier",
+  "cover": "001.jpg",
+  "captions": {
+    "001.jpg": "Gian chung dưới thang gỗ",
+    "002.jpg": "Bàn ăn cạnh cầu thang",
+    "003.jpg": "Phòng có vách khung gỗ",
+    "004.jpg": "Hiên nhỏ trước phòng ngủ",
+    "005.jpg": "Lan can gỗ bên khoảng thông tầng",
+    "006.jpg": "Góc ngồi trước khung cửa",
+    "007.jpg": "Ánh sáng dọc cầu thang",
+    "008.jpg": "Phòng ngủ có cửa nhìn ra cây",
+    "009.jpg": "Cửa trượt phân chia hai phòng",
+    "010.jpg": "Lối đi cạnh vách cũ",
+    "011.jpg": "Sảnh với tường gạch",
+    "012.jpg": "Gian nghỉ dưới kết cấu gỗ",
+    "013.jpg": "Băng ghế trước cửa sổ",
+    "014.jpg": "Vườn nhỏ sát nhà",
+    "015.jpg": "Tán cây bên tường rào",
+    "016.jpg": "Đối chiếu cầu thang trước và sau cải tạo",
+    "017.jpg": "Thay đổi khung cửa và phòng ở",
+    "018.jpg": "So sánh gian chung qua hai thời điểm",
+    "019.jpg": "Khung gỗ định hình lại lối đi",
+    "020.jpg": "Thay đổi ánh sáng trong nhà",
+    "021.jpg": "Phòng nghỉ trước và sau cải tạo",
+    "022.jpg": "Đối chiếu vách ngăn cũ và mới",
+    "023.jpg": "Sơ đồ các bước cải tạo",
+    "024.jpg": "Mặt bằng tầng trệt",
+    "025.jpg": "Mặt bằng lầu",
+    "026.jpg": "Mặt cắt qua cầu thang",
+    "027.jpg": "Mặt cắt qua các phòng ở",
+    "028.jpg": "Bản vẽ mặt đứng",
+    "029.jpg": "Mô hình các giai đoạn cải tạo"
+  },
+  "credits": {}
+}

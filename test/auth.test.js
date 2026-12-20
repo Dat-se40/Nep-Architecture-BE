@@ -6,7 +6,8 @@ const createAuthRouter = require('../routes/auth');
 
 async function request(t, getUser, authorization, path = '/api/auth/me', resolveRole = async () => 'member') {
   const app = express();
-  app.use('/api/auth', createAuthRouter({ auth: { getUser } }, resolveRole));
+  const db = { profile: { findUnique: async () => null } };
+  app.use('/api/auth', createAuthRouter({ auth: { getUser } }, resolveRole, { db }));
 
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -42,7 +43,7 @@ test('uses the verified identity and only returns public identity fields', async
 
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(body, { user: { id: 'verified-user', email: 'user@example.com', role: 'member' } });
+  assert.deepEqual(body, { user: { id: 'verified-user', email: 'user@example.com', role: 'member', profile: { name: 'user', bio: '', persisted: false } } });
 });
 
 test('resolves admin permissions for the verified user ID', async (t) => {

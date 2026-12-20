@@ -19,6 +19,7 @@ const reason = z.object({ reason: z.string().trim().min(1).max(2000) }).strict()
 const empty = z.object({}).strict();
 const pagingFields = { page: z.coerce.number().int().min(1).max(10000).default(1), pageSize: z.coerce.number().int().min(1).max(50).default(20) };
 const paging = z.object(pagingFields).strict();
+const projectList = paging.extend({ view: z.literal('reviews').optional() });
 const applicationQueue = z.object({ ...pagingFields, status: z.enum(['pending', 'approved', 'rejected']).optional() }).strict();
 const requestQueue = z.object({ ...pagingFields, status: z.enum(['pending', 'approved', 'rejected', 'cancelled']).optional() }).strict();
 const profile = z.object({
@@ -51,6 +52,8 @@ const publishable = z.object({
   story: z.string().trim().min(30).max(30000),
   imageIds: draftFields.imageIds.refine(ids => ids.length > 0, 'Cần ít nhất một ảnh.'),
 });
+const submission = publishable.extend({ slug: projects.slug }).strict();
+const inbox = requestQueue.extend({ category: z.enum(['applications', 'publish']).optional() });
 const metadata = z.object({ alt: z.string().trim().max(300).default(''), credit: z.string().trim().max(500).default('') }).strict();
 
-module.exports = { id, application, reason, empty, paging, applicationQueue, requestQueue, profile, createDraft, updateDraft, publishable, metadata };
+module.exports = { submission, inbox, id, application, reason, empty, paging, projectList, applicationQueue, requestQueue, profile, createDraft, updateDraft, publishable, metadata };

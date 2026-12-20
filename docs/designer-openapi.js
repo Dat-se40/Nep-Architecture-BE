@@ -1,7 +1,7 @@
 const { z } = require('zod');
 const v = require('../validation/designer');
 const ref = name => ({ $ref: `#/components/schemas/${name}` });
-const obj = properties => ({ type: 'object', properties, required: Object.keys(properties) });
+const obj = (required, optional = {}) => ({ type: 'object', properties: { ...required, ...optional }, required: Object.keys(required) });
 const str = { type: 'string' }, uuid = { type: 'string', format: 'uuid' };
 const nullable = { type: ['string', 'null'] }, time = { type: 'string', format: 'date-time' };
 const arr = items => ({ type: 'array', items });
@@ -48,11 +48,18 @@ module.exports = {
     DesignerApplication: obj({ id: uuid, ...applicationProperties, ...review, creatorId: nullable, updatedAt: time }),
     DesignerApplicationSummary: applicationSummary,
     DesignerApplicationList: paged('DesignerApplication'), DesignerApplicationQueue: paged('DesignerApplicationSummary'),
-    DesignerProfile: { ...obj(profileFields), properties: { ...profileFields, contactEmail: { ...nullable, description: 'Chỉ có khi Designer chủ động công khai email.' } } },
-    OwnedDesignerProfile: obj({ ...profileFields, contactEmail: nullable, publicContact: obj({ email: { type: 'boolean' } }), avatarAssetId: { ...nullable, format: 'uuid' }, coverAssetId: { ...nullable, format: 'uuid' } }),
+    DesignerProfile: obj(profileFields, { coverSrcSet: str, contactEmail: { ...nullable, description: 'Chỉ có khi Designer chủ động công khai email.' } }),
+    OwnedDesignerProfile: obj({ ...profileFields, contactEmail: nullable, publicContact: obj({ email: { type: 'boolean' } }), avatarAssetId: { ...nullable, format: 'uuid' }, coverAssetId: { ...nullable, format: 'uuid' } }, { coverSrcSet: str }),
     DesignerList: paged('DesignerProfile'),
     DesignerDetail: obj({ designer: ref('DesignerProfile'), projects: ref('ProjectList') }),
     PublishRequest: obj({ id: uuid, projectId: uuid, version: { type: 'integer' }, snapshot: obj(projectFields), ...review }),
+    ProjectSubmission: schema(v.submission),
+    InboxItem: obj({ id: uuid, category: { type: 'string', enum: ['applications', 'publish'] }, title: str, author: str, city: str, submittedAt: time, status: str }),
+    ReviewInbox: paged('InboxItem'),
+    DesignerNotifications: obj({ items: arr(obj({
+      id: uuid, projectId: { ...nullable, format: 'uuid' }, title: str,
+      version: { type: ['integer', 'null'] }, status: str, reason: nullable, occurredAt: time
+    })) }),
     PublishRequestSummary: requestSummary, PublishRequestList: paged('PublishRequest'), PublishRequestQueue: paged('PublishRequestSummary'),
     PublishRequestDetail: { allOf: [ref('PublishRequest'), obj({ slug: str, creator: obj({ id: str, name: str }) })] },
     DesignerDraft: {
@@ -67,6 +74,7 @@ module.exports = {
     DesignerAsset: obj({ id: uuid, mime: str, bytes: { type: 'string', pattern: '^[0-9]+$' }, alt: str, credit: str, createdAt: time }),
   },
   paths: {
+    '/api/designer/notifications': { get: op('designerNotifications', 'Designer xem 20 cập nhật xét duyệt gần nhất của mình', response('DesignerNotifications')) },
     '/api/designer-applications': { post: op('submitDesignerApplication', 'Nộp hoặc gửi lại hồ sơ Designer', wrapped('application', 'DesignerApplication'), {
       created: true, requestBody: body('DesignerApplicationInput'), description: 'Tạo một phiên bản mới sau khi bị từ chối. Một tài khoản chỉ có một hồ sơ pending/approved. Không cấp role khi nộp. Giới hạn 5 lần/giờ/tài khoản/mỗi server process.',
     }) },
@@ -83,8 +91,11 @@ module.exports = {
     },
     '/api/designers': { get: op('listPublicDesigners', 'Danh sách Designer công khai', response('DesignerList'), { public: true, parameters: paging, description: 'Designer đã duyệt và Creator biên tập cũ đang có công trình công khai. Không yêu cầu bearer token.' }) },
     '/api/designers/{id}': { parameters: [parameter('id', str)], get: op('getPublicDesigner', 'Hồ sơ công khai và công trình đã đăng', response('DesignerDetail'), { public: true, parameters: paging, description: 'id là Creator ID dạng slug. projects được phân trang riêng theo page/pageSize. Không trả draft, archived hoặc hẹn đăng chưa tới ngày.' }) },
+    '/api/designer/projects/submit': { post: op('submitNewProject', 'Designer: tạo công trình và gửi duyệt', wrapped('project', 'DesignerDraft'), { created: true, requestBody: body('ProjectSubmission') }) },
+    '/api/admin/review-inbox': { get: op('reviewInbox', 'Admin: hộp thư duyệt', response('ReviewInbox'), { parameters: [...paging, statusQuery(['pending', 'approved', 'rejected', 'cancelled']), { name: 'category', in: 'query', schema: { type: 'string', enum: ['applications', 'publish'] } }] }) },
     '/api/designer/projects': {
-      get: op('listOwnDesignerProjects', 'Designer: danh sách dự án của mình', response('DesignerDraftList'), { parameters: paging }),
+      get: op('listOwnDesignerProjects', 'Designer: danh sách dự án của mình', response('DesignerDraftList'), { parameters: [...paging,
+        { name: 'view', in: 'query', schema: { type: 'string', enum: ['reviews'] }, description: 'Lọc công trình chờ duyệt, đã đăng hoặc bị từ chối trước khi phân trang.' }] }),
       post: op('createOwnDesignerProject', 'Designer: tạo draft riêng tư', wrapped('project', 'DesignerDraft'), { created: true, requestBody: body('DesignerDraftInput'), description: 'slug cố định và duy nhất. Các nội dung khác có thể bổ sung sau. imageIds là UUID DesignerAsset, khác ID ảnh Admin. Không tạo Project công khai.' }),
     },
     '/api/designer/projects/{id}': { parameters: [parameter('id')],

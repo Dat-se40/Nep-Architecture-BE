@@ -45,8 +45,8 @@ model Profile {
   displayName         String       @map("display_name") @db.VarChar(60)
   bio                 String       @default("") @db.VarChar(300)
   avatarId            BigInt?      @map("avatar_id")
-  termsVersion        String       @map("terms_version") @db.Text
-  termsAcceptedAt     DateTime     @map("terms_accepted_at") @db.Timestamptz(6)
+  termsVersion        String?      @map("terms_version") @db.Text
+  termsAcceptedAt     DateTime?    @map("terms_accepted_at") @db.Timestamptz(6)
   role                String       @default("member") @db.Text
   avatar              Image?       @relation(fields: [avatarId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   bookmarks           Bookmark[]

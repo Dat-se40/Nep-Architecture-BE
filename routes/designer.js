@@ -1,4 +1,5 @@
 const express = require('express');
+const publicJson = require('../middleware/public-json');
 const multer = require('multer');
 const authenticate = require('../middleware/authenticate');
 const requireAdmin = require('../middleware/require-admin');
@@ -9,6 +10,8 @@ const { slug } = require('../validation/projects');
 const { createApplicationService } = require('../services/designer-applications');
 const { createDesignerService } = require('../services/designers');
 const { createDesignerProjectService } = require('../services/designer-projects');
+const reviewInbox = require('../services/review-inbox');
+const designerNotifications = require('../services/designer-notifications');
 const media = require('../services/designer-media');
 const HttpError = require('../lib/http-error');
 
@@ -38,13 +41,18 @@ function createDesignerRouters(db, supabase, resolveRole, storage = {}) {
   designers.use(noStore);
   designers.get('/me', auth, designer, async (req, res) => res.json({ designer: await profiles.own(req.user.id) }));
   designers.patch('/me', auth, designer, async (req, res) => res.json({ designer: await profiles.update(req.user.id, v.profile.parse(req.body)) }));
-  designers.get('/', async (req, res) => res.json(await profiles.list(v.paging.parse(req.query))));
-  designers.get('/:id', async (req, res) => res.json(await profiles.detail(slug.parse(req.params.id), v.paging.parse(req.query))));
+  designers.get('/', publicJson, async (req, res) => res.json(await profiles.list(v.paging.parse(req.query))));
+  designers.get('/:id', publicJson, async (req, res) => res.json(await profiles.detail(slug.parse(req.params.id), v.paging.parse(req.query))));
 
   const workspace = express.Router();
   workspace.use(noStore, auth, designer);
+  workspace.get('/notifications', async (req, res) => res.json(await designerNotifications(db, req.user.id)));
+  workspace.post('/projects/submit', rateLimit(), async (req, res) => {
+    const project = await projects.create(req.user.id, v.submission.parse(req.body), { submitNow: true });
+    res.status(201).json({ project });
+  });
   workspace.post('/projects', async (req, res) => res.status(201).json({ project: await projects.create(req.user.id, v.createDraft.parse(req.body)) }));
-  workspace.get('/projects', async (req, res) => res.json(await projects.list(req.user.id, v.paging.parse(req.query))));
+  workspace.get('/projects', async (req, res) => res.json(await projects.list(req.user.id, v.projectList.parse(req.query))));
   workspace.get('/projects/:id', async (req, res) => res.json({ project: await projects.detail(req.user.id, v.id.parse(req.params.id)) }));
   workspace.patch('/projects/:id', async (req, res) => res.json({ project: await projects.update(req.user.id, v.id.parse(req.params.id), v.updateDraft.parse(req.body)) }));
   workspace.delete('/projects/:id', async (req, res) => { emptyBody(req); res.json({ project: await projects.hide(req.user.id, v.id.parse(req.params.id), true) }); });
@@ -55,7 +63,8 @@ function createDesignerRouters(db, supabase, resolveRole, storage = {}) {
   workspace.get('/media/:id', async (req, res) => sendImage(res, await media.privateAsset(db, v.id.parse(req.params.id), req.user.id), reader));
 
   const administration = express.Router();
-  administration.use(['/designer-applications', '/publish-requests', '/designer-media'], noStore, auth, admin);
+  administration.use(['/review-inbox', '/designer-applications', '/publish-requests', '/designer-media'], noStore, auth, admin);
+  administration.get('/review-inbox', async (req, res) => res.json(await reviewInbox(db, v.inbox.parse(req.query))));
   administration.get('/designer-applications', async (req, res) => res.json(await apps.queue(v.applicationQueue.parse(req.query))));
   administration.get('/designer-applications/:id', async (req, res) => res.json({ application: await apps.detail(v.id.parse(req.params.id)) }));
   administration.post('/designer-applications/:id/approve', async (req, res) => { emptyBody(req); res.json({ application: await apps.decide(v.id.parse(req.params.id), req.user.id, 'approved') }); });

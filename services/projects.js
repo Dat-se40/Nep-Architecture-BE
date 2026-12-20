@@ -1,6 +1,9 @@
 const HttpError = require('../lib/http-error');
+const { Prisma: { sql, join } } = require('../generated/prisma');
 const { publicImageUrl, r2Config, isR2Configured } = require('../configuration/r2');
-const { publishedWhere } = require('../lib/visibility');
+const { publicCache, catalogWrite } = require('../lib/public-cache');
+const publicProjects = require('./public-projects');
+const { publicSrcSet } = require('./image-variants');
 
 const creatorSelect = { id: true, name: true, city: true, kind: true };
 const includeProject = (detail = true) => ({
@@ -13,6 +16,7 @@ function projectDTO(project) {
     id: image.id.toString(),
     position,
     url: publicImageUrl(image),
+    srcSet: publicSrcSet(image),
     alt: image.alt,
     credit: image.credit,
   }));
@@ -25,17 +29,14 @@ function projectDTO(project) {
     story: project.story, status: project.status,
     publishedAt: project.publishedAt?.toISOString() || null,
     creator: project.creator, images, coverUrl: images[0]?.url || null,
+    coverSrcSet: images[0]?.srcSet,
   };
 }
 
-function projectWhere(query, admin = false) {
-  const where = admin ? (query.status ? { status: query.status } : {}) : publishedWhere();
+function adminWhere(query) {
+  const where = query.status ? { status: query.status } : {};
   for (const field of ['type', 'style', 'city', 'creatorId']) {
     if (query[field]) where[field] = query[field];
-  }
-  if (query.q) {
-    where.OR = ['name', 'type', 'style', 'city'].map(field => ({ [field]: { contains: query.q, mode: 'insensitive' } }));
-    where.OR.push({ creator: { name: { contains: query.q, mode: 'insensitive' } } });
   }
   const conditions = [];
   if (query.area === 'small') conditions.push({ area: { lt: 150 } });
@@ -47,13 +48,37 @@ function projectWhere(query, admin = false) {
   return where;
 }
 
+// Fold Vietnamese in PostgreSQL before pagination, without requiring the unaccent extension.
+async function searchAdmin(tx, query) {
+  const term = query.q.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
+  const fields = [sql`p.name`, sql`p.type`, sql`p.style`, sql`p.city`, sql`c.name`];
+  const marks = 'Đđ\u0300\u0301\u0303\u0309\u0323\u0302\u0306\u031b';
+  const matches = fields.map(field => sql`strpos(lower(translate(normalize(${field}, NFD),
+      ${marks}, 'dd')), ${term}) > 0`);
+  const where = publicProjects.fieldConditions(query);
+  if (query.status) where.push(sql`p.status::text = ${query.status}`);
+  where.push(sql`(${join(matches, ' OR ')})`);
+  const order = query.sort === 'area' ? sql`area ASC NULLS LAST` : query.sort === 'name'
+    ? sql`name ASC` : sql`published_at DESC NULLS LAST`;
+  const [result] = await tx.$queryRaw`WITH hits AS (
+      SELECT p.slug, p.name, p.area, p.published_at FROM nep.projects p
+      JOIN nep.creators c ON c.id = p.creator_id WHERE ${join(where, ' AND ')}
+    ) SELECT count(*)::int AS total, ARRAY(SELECT slug FROM hits ORDER BY ${order}, slug
+      LIMIT ${query.pageSize} OFFSET ${(query.page - 1) * query.pageSize}) AS slugs FROM hits`;
+  const rows = await tx.project.findMany({ where: { slug: { in: result.slugs } }, include: includeProject(false) });
+  const bySlug = new Map(rows.map(row => [row.slug, row]));
+  return [result.slugs.map(slug => bySlug.get(slug)), result.total];
+}
+
 function createProjectService(db) {
+  const cache = publicCache(db);
   async function list(query, admin = false) {
-    const where = projectWhere(query, admin);
+    if (!admin) return cache.read(['projects', query], 120, () => publicProjects.list(db, query));
+    const where = adminWhere(query);
     const firstOrder = query.sort === 'area' ? { area: { sort: 'asc', nulls: 'last' } }
       : query.sort === 'name' ? { name: 'asc' }
         : { publishedAt: { sort: 'desc', nulls: 'last' } };
-    const [projects, total] = await db.$transaction([
+    const [projects, total] = await db.$transaction(query.q ? tx => searchAdmin(tx, query) : [
       db.project.findMany({ where, include: includeProject(false), orderBy: [firstOrder, { slug: 'asc' }], skip: (query.page - 1) * query.pageSize, take: query.pageSize }),
       db.project.count({ where }),
     ], { isolationLevel: 'RepeatableRead' });
@@ -61,7 +86,10 @@ function createProjectService(db) {
   }
 
   async function detail(slug, admin = false) {
-    const project = await db.project.findFirst({ where: { slug, ...(admin ? {} : publishedWhere()) }, include: includeProject() });
+    if (!admin) return cache.read(['project', slug], 300, async () => ({
+      value: projectDTO(await publicProjects.detail(db, slug)),
+    }));
+    const project = await db.project.findFirst({ where: { slug }, include: includeProject() });
     if (!project) throw new HttpError(404, 'Không tìm thấy công trình.');
     return projectDTO(project);
   }
@@ -116,11 +144,8 @@ function createProjectService(db) {
     return projectDTO(project);
   }
 
-  async function filters() {
-    const rows = await db.project.findMany({ where: publishedWhere(), select: { type: true, style: true, city: true }, distinct: ['type', 'style', 'city'] });
-    const values = field => [...new Set(rows.map(row => row[field]))].sort((a, b) => a.localeCompare(b, 'vi'));
-    return { types: values('type'), styles: values('style'), cities: values('city') };
-  }
+  const filters = () => cache.read(['filters'], 600, () => publicProjects.filters(db));
+  const collections = () => cache.read(['collections'], 300, () => publicProjects.collections(db));
 
   async function options() {
     const creators = await db.creator.findMany({ select: creatorSelect, orderBy: [{ name: 'asc' }, { id: 'asc' }] });
@@ -131,7 +156,12 @@ function createProjectService(db) {
     return db.creator.create({ data: { ...input, tags: [] }, select: creatorSelect });
   }
 
-  return { list, detail, create, update, archive, filters, options, createCreator };
+  return {
+    list, detail, filters, collections, options, createCreator,
+    create: input => catalogWrite(db, create(input)),
+    update: (slug, input) => catalogWrite(db, update(slug, input)),
+    archive: slug => catalogWrite(db, archive(slug)),
+  };
 }
 
-module.exports = { createProjectService, projectDTO, projectWhere };
+module.exports = { createProjectService, projectDTO };
