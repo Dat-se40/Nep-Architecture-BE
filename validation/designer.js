@@ -53,7 +53,17 @@ const publishable = z.object({
   imageIds: draftFields.imageIds.refine(ids => ids.length > 0, 'Cần ít nhất một ảnh.'),
 });
 const submission = publishable.extend({ slug: projects.slug }).strict();
-const inbox = requestQueue.extend({ category: z.enum(['applications', 'publish']).optional() });
+const inbox = paging.extend({
+  category: z.enum(['applications', 'publish', 'contact']).optional(),
+  status: z.enum(['pending', 'approved', 'rejected', 'cancelled', 'new', 'handled']).optional(),
+});
+const contact = z.object({
+  name: z.string().trim().min(2).max(80).regex(/^[^\r\n\0]+$/, 'Họ tên không hợp lệ.'),
+  email: z.string().trim().max(254).email('Địa chỉ email không hợp lệ.'),
+  subject: z.enum(['Hợp tác nội dung', 'Cập nhật thông tin công trình', 'Bản quyền hình ảnh', 'Góp ý về Nép', 'Khác']),
+  message: z.string().trim().min(10).max(3000).regex(/^[^\0]+$/, 'Lời nhắn không hợp lệ.'),
+}).strict();
+const contactId = z.string().regex(/^[1-9]\d{0,18}$/).transform(BigInt).refine(value => value <= 9223372036854775807n);
 const metadata = z.object({ alt: z.string().trim().max(300).default(''), credit: z.string().trim().max(500).default('') }).strict();
 
-module.exports = { submission, inbox, id, application, reason, empty, paging, projectList, applicationQueue, requestQueue, profile, createDraft, updateDraft, publishable, metadata };
+module.exports = { submission, inbox, contact, contactId, id, application, reason, empty, paging, projectList, applicationQueue, requestQueue, profile, createDraft, updateDraft, publishable, metadata };

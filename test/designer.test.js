@@ -60,6 +60,7 @@ before(async () => {
   });
   const app = express(); app.use(express.json());
   app.use('/api/auth', createAuthRouter(supabase, resolveRole, { db }));
+  app.use('/api/contact-messages', routes.contactMessages);
   app.use('/api/designer-applications', routes.applications);
   app.use('/api/designers', routes.designers);
   app.use('/api/designer', routes.workspace);
@@ -407,6 +408,45 @@ test('one-step submission and paginated admin inbox cover both kinds without exp
   const filtered = await get('?category=publish&status=pending');
   assert.ok(filtered.items.length && filtered.items.every(i => i.category === 'publish' && i.status === 'pending'));
   assert.equal((await get('?category=applications&status=cancelled')).total, 0);
+});
+
+test('public contact goes to the private admin inbox and can be handled only by admins', async () => {
+  const path = '/api/contact-messages';
+  const body = { name: ' Hà An ', email: 'an@example.com', subject: 'Góp ý về Nép', message: 'Góp ý về bài viết\nXin cảm ơn.' };
+  for (const bad of [{ email: 'bad' }, { subject: 'other' }, { message: ' '.repeat(30) }, { handledAt: null }]) {
+    assert.equal((await post(path, undefined, { ...body, ...bad })).status, 422);
+  }
+  const receipt = await post(path, undefined, body);
+  assert.equal(receipt.status, 201);
+  assert.deepEqual(receipt.body, { received: true });
+  assert.equal((await post(path, undefined, body)).status, 429);
+  const inbox = '/api/admin/review-inbox?category=contact';
+  const get = url => call(url, { token: 'admin' });
+  const fresh = (await get(inbox + '&status=new')).body;
+  assert.equal(fresh.total, 1);
+  const [item] = fresh.items;
+  assert.equal(item.title, body.subject);
+  assert.equal(item.author, 'Hà An');
+  assert.equal(typeof item.id, 'string');
+  assert.ok(!('message' in item) && !('email' in item));
+  const detail = '/api/admin/contact-messages/' + item.id;
+  for (const token of [undefined, 'member', 'owner']) {
+    const denied = token ? 403 : 401;
+    assert.equal((await call(detail, { token })).status, denied);
+    assert.equal((await post(detail + '/handle', token)).status, denied);
+  }
+  const res = await get(detail);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.equal(res.body.contact.email, body.email);
+  assert.equal(res.body.contact.message, body.message);
+  assert.equal(res.body.contact.handledAt, null);
+  const handled = await post(detail + '/handle', 'admin');
+  assert.equal(handled.status, 200);
+  assert.ok(handled.body.handledAt);
+  assert.deepEqual((await post(detail + '/handle', 'admin')).body, handled.body);
+  assert.equal((await get(inbox + '&status=handled')).body.total, 1);
+  assert.equal((await get(inbox + '&status=new')).body.total, 0);
+  assert.equal((await get('/api/admin/contact-messages/9223372036854775808')).status, 422);
 });
 
 test('designer notifications use the actual submitted version and decision time, scoped to the owner', async () => {
