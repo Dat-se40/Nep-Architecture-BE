@@ -43,6 +43,7 @@ const designerRoutes = createDesignerRouters(db, supabase, resolveRole);
 app.use('/api/auth', createAuthRouter(supabase, resolveRole, { db }));
 app.use('/api', createArticleRouter(db, supabase, resolveRole));
 app.use('/api/projects', createPublicProjectsRouter(db));
+app.use('/api/contact-messages', designerRoutes.contactMessages);
 app.use('/api/designer-applications', designerRoutes.applications);
 app.use('/api/designers', designerRoutes.designers);
 app.use('/api/designer', designerRoutes.workspace);

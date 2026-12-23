@@ -32,6 +32,12 @@ function createDesignerRouters(db, supabase, resolveRole, storage = {}) {
   const reader = storage.readObject || media.readObject;
   const uploader = storage.uploadPrivateImage || media.uploadPrivateImage;
 
+  const contactMessages = express.Router();
+  contactMessages.post('/', noStore, rateLimit({ limit: 5, keyFor: req => req.ip }), async (req, res) => {
+    await db.contactMessage.create({ data: v.contact.parse(req.body), select: { id: true } });
+    res.status(201).json({ received: true });
+  });
+
   const applications = express.Router();
   applications.use(noStore, auth);
   applications.post('/', rateLimit({ limit: 5, windowMs: 3600000 }), async (req, res) => res.status(201).json({ application: await apps.submit(req.user.id, v.application.parse(req.body)) }));
@@ -63,7 +69,17 @@ function createDesignerRouters(db, supabase, resolveRole, storage = {}) {
   workspace.get('/media/:id', async (req, res) => sendImage(res, await media.privateAsset(db, v.id.parse(req.params.id), req.user.id), reader));
 
   const administration = express.Router();
-  administration.use(['/review-inbox', '/designer-applications', '/publish-requests', '/designer-media'], noStore, auth, admin);
+  administration.use(['/review-inbox', '/designer-applications', '/publish-requests', '/designer-media', '/contact-messages'], noStore, auth, admin);
+  administration.get('/contact-messages/:id', async (req, res) => {
+    const row = await db.contactMessage.findUniqueOrThrow({ where: { id: v.contactId.parse(req.params.id) } });
+    res.json({ contact: { ...row, id: String(row.id) } });
+  });
+  administration.post('/contact-messages/:id/handle', async (req, res) => {
+    emptyBody(req);
+    const id = v.contactId.parse(req.params.id);
+    await db.contactMessage.updateMany({ where: { id, handledAt: null }, data: { handledAt: new Date() } });
+    res.json(await db.contactMessage.findUniqueOrThrow({ where: { id }, select: { handledAt: true } }));
+  });
   administration.get('/review-inbox', async (req, res) => res.json(await reviewInbox(db, v.inbox.parse(req.query))));
   administration.get('/designer-applications', async (req, res) => res.json(await apps.queue(v.applicationQueue.parse(req.query))));
   administration.get('/designer-applications/:id', async (req, res) => res.json({ application: await apps.detail(v.id.parse(req.params.id)) }));
@@ -82,7 +98,7 @@ function createDesignerRouters(db, supabase, resolveRole, storage = {}) {
     if (!/^[1-9]\d{0,18}$/.test(id) || BigInt(id) > 9223372036854775807n) throw new HttpError(422, 'ID ảnh không hợp lệ.', 'VALIDATION_ERROR');
     await sendImage(res, await media.approvedAsset(db, BigInt(id)), reader);
   });
-  return { applications, designers, workspace, administration, publicMedia };
+  return { contactMessages, applications, designers, workspace, administration, publicMedia };
 }
 
 module.exports = createDesignerRouters;

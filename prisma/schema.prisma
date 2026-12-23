@@ -247,6 +247,7 @@ model ContactMessage {
   subject   String?  @db.Text
   message   String   @db.Text
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  handledAt DateTime? @map("handled_at") @db.Timestamptz(6)
 
   @@map("contact_messages")
   @@schema("nep")
